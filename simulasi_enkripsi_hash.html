@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enkripsi vs Hash — Simulasi Interaktif &amp; Animasi Verifikasi Database</title>
+  <style>
+    :root {
+      --navy-950: #0b132b;
+      --navy-900: #172554;
+      --navy-800: #1e3a8a;
+      --indigo-600: #4f46e5;
+      --blue-600: #2563eb;
+      --blue-500: #3b82f6;
+      --blue-100: #dbeafe;
+      --blue-50: #eff6ff;
+
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-100: #d1fae5;
+      --emerald-50: #ecfdf5;
+
+      --rose-700: #be123c;
+      --rose-600: #e11d48;
+      --rose-100: #ffe4e6;
+      --rose-50: #fff1f2;
+
+      --amber-700: #b45309;
+      --amber-500: #f59e0b;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 28px -6px rgba(15, 23, 42, 0.09), 0 4px 10px -3px rgba(15, 23, 42, 0.04);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #eef4fc 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: var(--slate-900);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* Header & Hero */
+    .hero-header {
+      background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 58%, #1e1b4b 100%);
+      color: white;
+      padding: 26px 20px 36px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-header::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      color: #bfdbfe;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 3vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 820px;
+      font-size: 0.96rem;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs-wrap {
+      max-width: 1220px;
+      margin: -22px auto 20px;
+      padding: 0 20px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: white;
+      padding: 7px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--slate-200);
+    }
+
+    .tab-btn {
+      flex: 1 1 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--slate-600);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--slate-100);
+      color: var(--navy-900);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--navy-900), var(--blue-600));
+      color: white;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .tab-panel {
+      display: none;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px 48px;
+      animation: fadeSlideUp 0.35s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-enc { border-top: 4px solid var(--blue-600); }
+    .card-hash { border-top: 4px solid var(--emerald-600); }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.2rem;
+      color: var(--navy-900);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pill-blue { background: var(--blue-100); color: var(--navy-800); }
+    .pill-green { background: var(--emerald-100); color: var(--emerald-700); }
+    .pill-rose { background: var(--rose-100); color: var(--rose-600); }
+    .pill-amber { background: var(--amber-100); color: var(--amber-700); }
+
+    .card-desc {
+      margin: 0 0 14px;
+      font-size: 0.91rem;
+      color: var(--slate-600);
+    }
+
+    /* Inputs & Buttons */
+    label.field-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin: 12px 0 5px;
+    }
+
+    textarea,
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--slate-300);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.93rem;
+      color: var(--slate-900);
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus,
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    textarea {
+      min-height: 66px;
+      resize: vertical;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--navy-800), var(--blue-600));
+      color: white;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--emerald-700), var(--emerald-500));
+      color: white;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
+    }
+
+    .btn-soft {
+      background: var(--slate-100);
+      color: var(--slate-800);
+      border: 1px solid var(--slate-300);
+    }
+
+    .btn-soft:hover { background: var(--slate-200); }
+
+    .btn-danger-soft {
+      background: var(--rose-50);
+      color: var(--rose-600);
+      border: 1px solid #fecdd3;
+    }
+
+    .btn-danger-soft:hover { background: var(--rose-100); }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* =========================================================
+       TAB 1: ANIMATED PIPELINES (ENKRIPSI & HASH)
+       ========================================================= */
+    .pipeline-box {
+      margin: 16px 0;
+      padding: 15px 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid #dbeafe;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pipeline-box.hash-pipe {
+      background: linear-gradient(180deg, #f8fafc 0%, #ecfdf5 100%);
+      border-color: #a7f3d0;
+    }
+
+    .pipeline-caption {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slate-500);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .pipeline-track {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pipe-node {
+      flex: 0 0 auto;
+      min-width: 90px;
+      max-width: 118px;
+      background: white;
+      border: 1.5px solid var(--slate-300);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      z-index: 2;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .pipe-node .node-icon { font-size: 1.3rem; display: block; margin-bottom: 2px; }
+    .pipe-node .node-title { font-size: 0.75rem; font-weight: 800; color: var(--slate-800); display: block; }
+    .pipe-node .node-sub { font-size: 0.66rem; color: var(--slate-500); display: block; }
+
+    .pipe-engine { border-color: var(--blue-500); background: var(--blue-50); }
+    .hash-pipe .pipe-engine { border-color: var(--emerald-500); background: var(--emerald-50); }
+
+    .engine-gear { display: inline-block; }
+
+    .pipeline-box.is-running .pipe-engine,
+    .pipeline-box.is-decrypting .pipe-engine {
+      transform: scale(1.06);
+      box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.2);
+    }
+
+    .pipeline-box.hash-pipe.is-running .pipe-engine {
+      box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.22);
+    }
+
+    .pipeline-box.is-running .engine-gear,
+    .pipeline-box.is-decrypting .engine-gear {
+      animation: spinGear 0.8s linear infinite;
+    }
+
+    @keyframes spinGear {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .pipe-tube {
+      flex: 1;
+      height: 10px;
+      background: #dbeafe;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      min-width: 24px;
+    }
+
+    .hash-pipe .pipe-tube { background: #d1fae5; }
+
+    .pipe-tube::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      transform: translateY(-50%);
+      border-left: 6px solid var(--blue-600);
+      border-top: 4px solid transparent;
+      border-bottom: 4px solid transparent;
+      opacity: 0.65;
+    }
+
+    .hash-pipe .pipe-tube::after { border-left-color: var(--emerald-600); }
+
+    .packet {
+      position: absolute;
+      top: 1px;
+      left: -26px;
+      width: 24px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #2563eb, #60a5fa);
+      box-shadow: 0 0 8px #3b82f6;
+      opacity: 0;
+    }
+
+    .hash-pipe .packet {
+      background: linear-gradient(90deg, transparent, #059669, #34d399);
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .pipeline-box.is-running .packet.fwd { animation: packetForward 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .pipeline-box.is-running .packet.fwd.delay { animation-delay: 0.35s; }
+    .pipeline-box.is-decrypting .packet.rev { animation: packetReverse 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .pipeline-box.is-decrypting .packet.rev.delay { animation-delay: 0.35s; }
+
+    @keyframes packetForward {
+      0% { left: -24px; opacity: 1; }
+      100% { left: calc(100% + 4px); opacity: 1; }
+    }
+
+    @keyframes packetReverse {
+      0% { left: calc(100% + 4px); opacity: 1; }
+      100% { left: -24px; opacity: 1; }
+    }
+
+    .one-way-bar {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #a7f3d0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--rose-600);
+    }
+
+    .crypto-parts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .out-box {
+      background: var(--slate-900);
+      color: #e2e8f0;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      min-height: 42px;
+      border: 1px solid var(--slate-700);
+      transition: all 0.25s ease;
+    }
+
+    .out-box.light {
+      background: var(--slate-50);
+      color: var(--slate-900);
+      border-color: var(--slate-300);
+    }
+
+    .out-box.success-flash {
+      border-color: var(--emerald-500);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    .out-box.error-flash {
+      border-color: var(--rose-600);
+      background: var(--rose-50);
+      color: var(--rose-600);
+    }
+
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border-left: 4px solid var(--slate-400);
+    }
+
+    .status-banner.ok { background: var(--emerald-50); color: var(--emerald-700); border-left-color: var(--emerald-600); }
+    .status-banner.err { background: var(--rose-50); color: var(--rose-600); border-left-color: var(--rose-600); }
+    .status-banner.info { background: var(--blue-50); color: var(--navy-800); border-left-color: var(--blue-600); }
+
+    /* Avalanche Effect Visualizer */
+    .avalanche-panel {
+      margin-top: 10px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .avalanche-meter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-bar-bg {
+      flex: 1;
+      min-width: 130px;
+      height: 10px;
+      background: var(--slate-200);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber-500), var(--rose-600));
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .hex-diff-row {
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.7;
+      word-break: break-all;
+      background: white;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--slate-200);
+      margin-top: 6px;
+    }
+
+    .hex-changed {
+      background: var(--rose-100);
+      color: var(--rose-600);
+      font-weight: 800;
+      padding: 1px 2px;
+      border-radius: 3px;
+    }
+
+    .hex-same { color: var(--emerald-700); }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: top;
+    }
+
+    th { background: var(--navy-900); color: white; font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) td { background: var(--slate-50); }
+
+    /* =========================================================
+       TAB 2: ANIMASI VERIFIKASI LOGIN & DATABASE (ALICE, BOB, CHARLIE)
+       ========================================================= */
+    .login-stage-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-top: 4px solid var(--indigo-600);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 22px;
+    }
+
+    .login-controls-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr auto;
+      gap: 12px;
+      align-items: end;
+      background: var(--slate-50);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
+      margin-bottom: 18px;
+    }
+
+    .speed-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--slate-600);
+      background: var(--slate-100);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    /* 3-Actor Architecture Stage: Client <-> Server <-> Database */
+    .arch-stage {
+      display: grid;
+      grid-template-columns: 1fr 90px 1.25fr 90px 1fr;
+      align-items: stretch;
+      gap: 6px;
+      background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
+      padding: 20px 16px;
+      border-radius: var(--radius-lg);
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .actor-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .actor-box.active-actor {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.13);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.28);
+      transform: translateY(-2px);
+    }
+
+    .actor-box.db-reading {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.15);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.32);
+    }
+
+    .actor-box.verify-ok {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .actor-box.verify-fail {
+      border-color: #fb7185;
+      background: rgba(244, 63, 94, 0.16);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.35);
+      animation: shakeX 0.45s ease;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .actor-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .actor-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #93c5fd;
+    }
+
+    .actor-screen {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+      word-break: break-all;
+      min-height: 92px;
+    }
+
+    /* Animated Link Channels between Client <-> Server <-> DB */
+    .channel-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      position: relative;
+    }
+
+    .wire-track {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wire-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+
+    .wire-beam {
+      position: absolute;
+      top: 0;
+      left: -35%;
+      width: 35%;
+      height: 100%;
+      border-radius: 999px;
+      opacity: 0;
+    }
+
+    .wire-beam.to-right {
+      background: linear-gradient(90deg, transparent, #38bdf8, #bae6fd);
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    .wire-beam.to-left {
+      background: linear-gradient(270deg, transparent, #34d399, #a7f3d0);
+      box-shadow: 0 0 10px #10b981;
+    }
+
+    .wire-beam.query-db {
+      background: linear-gradient(90deg, transparent, #fbbf24, #fef08a);
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .wire-beam.anim-right {
+      animation: beamRight 0.85s ease-in-out forwards;
+    }
+
+    .wire-beam.anim-left {
+      animation: beamLeft 0.85s ease-in-out forwards;
+    }
+
+    @keyframes beamRight {
+      0% { left: -35%; opacity: 1; }
+      100% { left: 100%; opacity: 1; }
+    }
+
+    @keyframes beamLeft {
+      0% { left: 100%; opacity: 1; }
+      100% { left: -35%; opacity: 1; }
+    }
+
+    /* 5-Step Progress Indicator Bar */
+    .step-timeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .step-pill {
+      background: var(--slate-100);
+      border: 1.5px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      color: var(--slate-600);
+      transition: all 0.25s ease;
+    }
+
+    .step-pill strong {
+      display: block;
+      color: var(--slate-800);
+      font-size: 0.79rem;
+    }
+
+    .step-pill.current {
+      background: var(--blue-50);
+      border-color: var(--blue-600);
+      color: var(--navy-900);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.14);
+    }
+
+    .step-pill.done {
+      background: var(--emerald-50);
+      border-color: var(--emerald-500);
+      color: var(--emerald-700);
+    }
+
+    .step-pill.failed {
+      background: var(--rose-50);
+      border-color: var(--rose-600);
+      color: var(--rose-600);
+    }
+
+    /* Live Hash Comparison Panel on Server */
+    .hash-compare-box {
+      margin-top: 14px;
+      background: var(--slate-50);
+      border: 1.5px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: none;
+    }
+
+    .hash-compare-box.visible {
+      display: block;
+      animation: fadeSlideUp 0.3s ease;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    /* Database Section Layout */
+    .db-bottom-grid {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .db-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--navy-950);
+      color: white;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    .sql-table th {
+      background: #1e293b;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: #93c5fd;
+      white-space: nowrap;
+    }
+
+    .sql-table td {
+      font-size: 0.82rem;
+      transition: background-color 0.3s ease;
+    }
+
+    .mono-cell {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      word-break: break-all;
+      max-width: 195px;
+    }
+
+    /* Highlighted Row when Database is Queried during Login! */
+    tr.row-queried-highlight td {
+      background-color: #fef3c7 !important;
+      border-top: 2px solid #f59e0b;
+      border-bottom: 2px solid #f59e0b;
+    }
+
+    tr.row-new-insert {
+      animation: rowFlashGreen 1.4s ease;
+    }
+
+    @keyframes rowFlashGreen {
+      0% { background-color: #bbf7d0; }
+      100% { background-color: transparent; }
+    }
+
+    /* Custom Modal (No alert/confirm!) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 19, 43, 0.65);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeSlideUp 0.2s ease;
+    }
+
+    .modal-card {
+      background: white;
+      border-radius: var(--radius-lg);
+      max-width: 500px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--slate-200);
+    }
+
+    @media (max-width: 980px) {
+      .grid-2,
+      .db-bottom-grid,
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .arch-stage {
+        grid-template-columns: 1fr;
+      }
+
+      .channel-col {
+        padding: 6px 20px;
+      }
+
+      .step-timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .login-controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero-header">
+    <div class="container">
+      <div class="badge-top">🛡️ Modul Praktikum Keamanan Siber • Web Crypto API (AES-GCM 256 &amp; SHA-256)</div>
+      <h1>Enkripsi vs Hash: Simulasi Kriptografi &amp; Verifikasi Database</h1>
+      <p class="hero-lead">
+        Eksplorasi perbedaan mekanisme <strong>kerahasiaan dua arah (Enkripsi)</strong> dan <strong>sidik jari satu arah (Hash)</strong>,
+        lengkap dengan animasi pembacaan database (<code>SELECT</code>) dan verifikasi login untuk <strong>Alice, Bob, dan Charlie</strong>.
+      </p>
+    </div>
+  </header>
+
+  <!-- Navigasi 2 Tab Utama -->
+  <div class="nav-tabs-wrap">
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" id="tabBtn1" role="tab" aria-selected="true" onclick="switchTab(1)">
+        <span>⚡</span>
+        <span>Tab 1: Simulasi Kriptografi (AES-GCM vs SHA-256)</span>
+      </button>
+      <button class="tab-btn" id="tabBtn2" role="tab" aria-selected="false" onclick="switchTab(2)">
+        <span>🗄️</span>
+        <span>Tab 2: Database (Alice, Bob, Charlie) &amp; Animasi Verifikasi Login</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TAB 1: SIMULASI KRIPTOGRAFI & ANIMASI ALIRAN DATA         -->
+  <!-- ========================================================= -->
+  <main id="tabPanel1" class="tab-panel active">
+    <div class="grid-2">
+      <!-- PANEL ENKRIPSI -->
+      <section class="card card-enc">
+        <div class="card-header">
+          <h2 class="card-title">🔐 Enkripsi (AES-GCM 256-bit)</h2>
+          <span class="pill pill-blue">Dua Arah • Dapat Didekripsi</span>
+        </div>
+        <p class="card-desc">
+          Mengubah <strong>Plaintext</strong> menjadi <strong>Ciphertext</strong> menggunakan kunci rahasia. Penerima yang memiliki kunci dan parameter IV yang benar dapat memulihkan pesan asli.
+        </p>
+
+        <label class="field-label" for="plainEnc">Plaintext (Pesan Asli)</label>
+        <textarea id="plainEnc">Data nilai mahasiswa Alice: 95</textarea>
+
+        <label class="field-label" for="keyEnc">Kunci Rahasia (Minimal 8 karakter)</label>
+        <input type="text" id="keyEnc" value="KunciRahasia123" />
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runEncrypt()">🔒 Enkripsi</button>
+          <button class="btn btn-soft" onclick="runDecrypt(false)">🔓 Dekripsi</button>
+          <button class="btn btn-danger-soft" onclick="runDecrypt(true)">⚠️ Uji Kunci Salah</button>
+        </div>
+
+        <div class="pipeline-box" id="encPipeline">
+          <div class="pipeline-caption" id="encPipeCaption">Aliran Data Enkripsi &amp; Dekripsi (Dua Arah)</div>
+          <div class="pipeline-track">
+            <div class="pipe-node">
+              <span class="node-icon">📄</span>
+              <span class="node-title">Plaintext</span>
+              <span class="node-sub">Terbaca</span>
+            </div>
+            <div class="pipe-tube">
+              <div class="packet fwd"></div>
+              <div class="packet rev delay"></div>
+            </div>
+            <div class="pipe-node pipe-engine">
+              <span class="node-icon engine-gear">⚙️</span>
+              <span class="node-title">AES-GCM</span>
+              <span class="node-sub">PBKDF2 + IV</span>
+            </div>
+            <div class="pipe-tube">
+              <div class="packet fwd delay"></div>
+              <div class="packet rev"></div>
+            </div>
+            <div class="pipe-node">
+              <span class="node-icon">🔐</span>
+              <span class="node-title">Ciphertext</span>
+              <span class="node-sub">Base64</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="crypto-parts">
+          <div>
+            <label class="field-label">Salt (16-byte Acak PBKDF2)</label>
+            <div class="out-box" id="outSalt">-</div>
+          </div>
+          <div>
+            <label class="field-label">IV / Nonce (12-byte Acak)</label>
+            <div class="out-box" id="outIv">-</div>
+          </div>
+        </div>
+
+        <label class="field-label">Hasil Ciphertext (Base64)</label>
+        <div class="out-box" id="outCipher">Klik "Enkripsi" untuk memulai simulasi AES-GCM.</div>
+
+        <label class="field-label">Hasil Dekripsi (Pemulihan Plaintext)</label>
+        <div class="out-box light" id="outDecrypted">Belum ada proses dekripsi.</div>
+
+        <div class="status-banner info" id="encStatus">
+          Siap: Salt &amp; IV dibuat acak setiap enkripsi agar plaintext yang sama menghasilkan ciphertext berbeda.
+        </div>
+      </section>
+
+      <!-- PANEL HASH -->
+      <section class="card card-hash">
+        <div class="card-header">
+          <h2 class="card-title">#️⃣ Hash (SHA-256)</h2>
+          <span class="pill pill-green">Satu Arah • Irreversible</span>
+        </div>
+        <p class="card-desc">
+          Menghasilkan <strong>sidik jari digital (digest)</strong> berukuran tetap 256-bit (64 karakter hex). Tidak memakai kunci dan <strong>tidak dirancang untuk dibalik</strong>.
+        </p>
+
+        <label class="field-label" for="plainHash">Data Input yang Akan Di-Hash</label>
+        <textarea id="plainHash">Data nilai mahasiswa Alice: 95</textarea>
+
+        <div class="btn-row">
+          <button class="btn btn-emerald" onclick="runHash()">#️⃣ Hitung SHA-256</button>
+          <button class="btn btn-soft" onclick="runAvalanche()">⚡ Ubah 1 Karakter &amp; Bandingkan (Avalanche)</button>
+        </div>
+
+        <div class="pipeline-box hash-pipe" id="hashPipeline">
+          <div class="pipeline-caption">Aliran Fungsi Hash Satu Arah (One-Way Compression)</div>
+          <div class="pipeline-track">
+            <div class="pipe-node">
+              <span class="node-icon">📝</span>
+              <span class="node-title">Data Asli</span>
+              <span class="node-sub">Panjang bebas</span>
+            </div>
+            <div class="pipe-tube">
+              <div class="packet fwd"></div>
+            </div>
+            <div class="pipe-node pipe-engine">
+              <span class="node-icon engine-gear">🌀</span>
+              <span class="node-title">SHA-256</span>
+              <span class="node-sub">Pencacah Bit</span>
+            </div>
+            <div class="pipe-tube">
+              <div class="packet fwd delay"></div>
+            </div>
+            <div class="pipe-node">
+              <span class="node-icon">🧬</span>
+              <span class="node-title">Digest</span>
+              <span class="node-sub">64 Hex (256-bit)</span>
+            </div>
+          </div>
+          <div class="one-way-bar">
+            <span>🚫 Arah Balik Terkunci: Digest tidak menyimpan informasi untuk didekripsi kembali.</span>
+          </div>
+        </div>
+
+        <label class="field-label">Nilai Hash SHA-256 (64 Karakter Heksadesimal)</label>
+        <div class="out-box" id="outHash">Klik "Hitung SHA-256" untuk melihat digest.</div>
+
+        <div class="avalanche-panel">
+          <div class="avalanche-meter">
+            <strong style="font-size: 0.84rem; color: var(--navy-900);">⚡ Efek Avalanche (Perubahan 1 Karakter):</strong>
+            <div class="meter-bar-bg">
+              <div class="meter-bar-fill" id="avalancheBar"></div>
+            </div>
+            <span class="pill pill-rose" id="avalancheBadge">0% Bit Berubah</span>
+          </div>
+          <div id="avalancheDetail" style="font-size: 0.82rem; color: var(--slate-600);">
+            Klik <strong>"Ubah 1 Karakter &amp; Bandingkan"</strong> untuk melihat bagaimana perubahan kecil mengubah sekitar ~50% bit pada output SHA-256.
+          </div>
+        </div>
+
+        <div class="status-banner ok" id="hashStatus" style="margin-top: 12px;">
+          Siap: Hash digunakan untuk mengecek integritas file dan menyimpan password secara aman di database.
+        </div>
+      </section>
+    </div>
+
+    <!-- RINGKASAN PERBEDAAN -->
+    <section class="card" style="margin-top: 22px;">
+      <h2 class="card-title" style="margin-bottom: 12px;">📊 Ringkasan Perbedaan Enkripsi vs Hash</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 18%;">Aspek</th>
+              <th style="width: 41%;">🔐 Enkripsi (AES-GCM, RSA)</th>
+              <th style="width: 41%;">#️⃣ Hash (SHA-256, bcrypt, Argon2)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tujuan Utama</strong></td>
+              <td>Menjaga <strong>kerahasiaan (confidentiality)</strong> data sensitif agar hanya pemilik kunci yang dapat membacanya.</td>
+              <td>Memeriksa <strong>keutuhan (integrity)</strong> data dan memverifikasi password tanpa menyimpan bentuk aslinya.</td>
+            </tr>
+            <tr>
+              <td><strong>Proses</strong></td>
+              <td>Plaintext + Kunci → Ciphertext (dan sebaliknya saat dekripsi).</td>
+              <td>Data (+ Salt) → Nilai Hash / Digest berukuran tetap.</td>
+            </tr>
+            <tr>
+              <td><strong>Kebutuhan Kunci</strong></td>
+              <td>Menggunakan kunci rahasia (simetris) atau pasangan kunci publik/privat (asimetris).</td>
+              <td>SHA-256 tidak memakai kunci; untuk password ditambahkan <em>Salt</em> acak per pengguna.</td>
+            </tr>
+            <tr>
+              <td><strong>Reversibilitas</strong></td>
+              <td><strong>Reversible (Dua Arah):</strong> Dapat dikembalikan ke plaintext jika kunci benar.</td>
+              <td><strong>Irreversible (Satu Arah):</strong> Tidak dapat didekripsi kembali ke input asal.</td>
+            </tr>
+            <tr>
+              <td><strong>Implementasi DB</strong></td>
+              <td>Kolom <code>nik_ciphertext</code> dan <code>nilai_ciphertext</code> (perlu dibaca kembali oleh sistem akademik).</td>
+              <td>Kolom <code>password_hash</code> (sistem tidak pernah perlu tahu password asli user).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- TAB 2: DATABASE (ALICE, BOB, CHARLIE) & VERIFIKASI LOGIN  -->
+  <!-- ========================================================= -->
+  <main id="tabPanel2" class="tab-panel">
+    <!-- BAGIAN ATAS: ANIMASI PROSES VERIFIKASI LOGIN & BACA DATABASE -->
+    <section class="login-stage-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🎬 Simulasi Animasi: Proses Baca Database &amp; Verifikasi Login</h2>
+          <p class="card-desc" style="margin: 4px 0 0;">
+            Amati bagaimana <strong>Client</strong>, <strong>Backend Server</strong>, dan <strong>Database (<code>users_akademik</code>)</strong> berinteraksi saat <strong>Alice</strong>, <strong>Bob</strong>, atau <strong>Charlie</strong> melakukan login tanpa pernah mendekripsi password.
+          </p>
+        </div>
+        <div class="speed-control">
+          <span>⏱️ Kecepatan Animasi:</span>
+          <select id="animSpeedSelect" style="width: auto; padding: 3px 8px; font-size: 0.78rem; border-radius: 6px;">
+            <option value="1100" selected>Normal (Jelas per Tahap)</option>
+            <option value="1750">Lambat (Presentasi Kelas)</option>
+            <option value="550">Cepat</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Kontrol Pilihan User & Password -->
+      <div class="login-controls-grid">
+        <div>
+          <label class="field-label" for="loginUserSelect" style="margin-top: 0;">1. Pilih Akun Pengguna</label>
+          <select id="loginUserSelect" onchange="onSelectLoginUser()"></select>
+        </div>
+        <div>
+          <label class="field-label" for="loginPassInput" style="margin-top: 0;">2. Masukkan Password Login</label>
+          <input type="text" id="loginPassInput" value="AlicePass123!" />
+        </div>
+        <div class="btn-row" style="margin-top: 0;">
+          <button class="btn btn-primary" id="btnRunLogin" onclick="runAnimatedLoginFlow()">
+            ▶️ Jalankan Simulasi Login
+          </button>
+          <button class="btn btn-soft" onclick="setLoginPasswordPreset(true)">✅ Isi Benar</button>
+          <button class="btn btn-danger-soft" onclick="setLoginPasswordPreset(false)">❌ Isi Salah</button>
+        </div>
+      </div>
+
+      <!-- Panggung Animasi 3 Aktor: Client <-> Server <-> Database -->
+      <div class="arch-stage">
+        <!-- AKTOR 1: CLIENT / BROWSER -->
+        <div class="actor-box" id="actorClient">
+          <div>
+            <div class="actor-head">
+              <span style="font-size: 1.35rem;">💻</span>
+              <div>
+                <div style="font-weight: 800; font-size: 0.92rem;">Client (Browser)</div>
+                <span class="actor-badge">Pengguna: <span id="stageUserLabel">Alice</span></span>
+              </div>
+            </div>
+            <div class="actor-screen" id="screenClient">
+              Menunggu user menekan tombol "Jalankan Simulasi Login"...
+            </div>
+          </div>
+          <div style="margin-top: 8px; font-size: 0.72rem; color: #94a3b8;">
+            Mengirim kredensial melalui HTTPS ke server.
+          </div>
+        </div>
+
+        <!-- SALURAN 1: CLIENT <-> SERVER -->
+        <div class="channel-col">
+          <div>
+            <div class="wire-label">1. POST /login ➔</div>
+            <div class="wire-track"><div class="wire-beam to-right" id="beamClientToServer"></div></div>
+          </div>
+          <div>
+            <div class="wire-label">⬅ 5. Respon Auth</div>
+            <div class="wire-track"><div class="wire-beam to-left" id="beamServerToClient"></div></div>
+          </div>
+        </div>
+
+        <!-- AKTOR 2: BACKEND SERVER -->
+        <div class="actor-box" id="actorServer">
+          <div>
+            <div class="actor-head">
+              <span style="font-size: 1.35rem;">⚙️</span>
+              <div>
+                <div style="font-weight: 800; font-size: 0.92rem;">Backend Auth Server</div>
+                <span class="actor-badge">Node / API Controller</span>
+              </div>
+            </div>
+            <div class="actor-screen" id="screenServer">
+              Idle — Siap menerima request autentikasi dan menghitung SHA-256(password + salt).
+            </div>
+          </div>
+          <div style="margin-top: 8px; font-size: 0.72rem; color: #94a3b8;">
+            Tidak memiliki kunci dekripsi password (karena hash satu arah).
+          </div>
+        </div>
+
+        <!-- SALURAN 2: SERVER <-> DATABASE -->
+        <div class="channel-col">
+          <div>
+            <div class="wire-label">2a. SELECT Query ➔</div>
+            <div class="wire-track"><div class="wire-beam query-db" id="beamServerToDb"></div></div>
+          </div>
+          <div>
+            <div class="wire-label">⬅ 2b. Salt &amp; Hash</div>
+            <div class="wire-track"><div class="wire-beam to-left" id="beamDbToServer"></div></div>
+          </div>
+        </div>
+
+        <!-- AKTOR 3: DATABASE -->
+        <div class="actor-box" id="actorDb">
+          <div>
+            <div class="actor-head">
+              <span style="font-size: 1.35rem;">🗄️</span>
+              <div>
+                <div style="font-weight: 800; font-size: 0.92rem;">Database Server</div>
+                <span class="actor-badge">Tabel: users_akademik</span>
+              </div>
+            </div>
+            <div class="actor-screen" id="screenDb">
+              Menunggu query SQL dari Backend Server...
+            </div>
+          </div>
+          <div style="margin-top: 8px; font-size: 0.72rem; color: #94a3b8;">
+            Mengembalikan kolom <code>salt</code> dan <code>password_hash</code> baris terkait.
+          </div>
+        </div>
+      </div>
+
+      <!-- Indikator 5 Langkah -->
+      <div class="step-timeline">
+        <div class="step-pill" id="stepPill1">
+          <strong>Tahap 1: Kirim Input</strong>
+          Client kirim email &amp; password ke Server.
+        </div>
+        <div class="step-pill" id="stepPill2">
+          <strong>Tahap 2: Baca Database</strong>
+          <code>SELECT salt, password_hash</code> dari baris user.
+        </div>
+        <div class="step-pill" id="stepPill3">
+          <strong>Tahap 3: Hitung Hash</strong>
+          Server jalankan <code>SHA-256(input + salt)</code>.
+        </div>
+        <div class="step-pill" id="stepPill4">
+          <strong>Tahap 4: Bandingkan Hash</strong>
+          Cocokkan 64 karakter hex hasil vs database.
+        </div>
+        <div class="step-pill" id="stepPill5">
+          <strong>Tahap 5: Keputusan Login</strong>
+          Berikan Token Sesi atau Tolak Akses.
+        </div>
+      </div>
+
+      <!-- Kotak Perbandingan Karakter-per-Karakter di Server (Tahap 4 & 5) -->
+      <div class="hash-compare-box" id="hashCompareBox">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <strong style="color: var(--navy-900); font-size: 0.92rem;">🔍 Inspeksi Perbandingan Hash pada Memori Server:</strong>
+          <span class="pill" id="compareResultBadge">Menunggu...</span>
+        </div>
+        <div class="compare-grid">
+          <div>
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--slate-600); margin-bottom: 4px;">
+              A. Computed Hash (Hasil <code>SHA-256(password_input + salt)</code>):
+            </div>
+            <div class="out-box" id="compareComputedHash" style="font-size: 0.76rem;">-</div>
+          </div>
+          <div>
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--slate-600); margin-bottom: 4px;">
+              B. Stored <code>password_hash</code> (Dibaca dari Database):
+            </div>
+            <div class="out-box" id="compareStoredHash" style="font-size: 0.76rem;">-</div>
+          </div>
+        </div>
+        <div id="compareFinalNote" style="margin-top: 8px; font-size: 0.84rem; font-weight: 600;"></div>
+      </div>
+    </section>
+
+    <!-- BAGIAN BAWAH: FORM TAMBAH USER + TABEL DATABASE LIVE -->
+    <div class="db-bottom-grid">
+      <!-- FORM TAMBAH USER BARU -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">➕ Tambah User Baru</h2>
+          <span class="pill pill-green">INSERT SQL</span>
+        </div>
+        <p class="card-desc">
+          Tambahkan mahasiswa baru (misalnya <strong>Dina</strong>) ke tabel <code>users_akademik</code>. Password otomatis di-hash dan NIK/Nilai dienkripsi AES-GCM.
+        </p>
+
+        <form onsubmit="handleAddUser(event)">
+          <label class="field-label" for="newNama">Nama Lengkap</label>
+          <input type="text" id="newNama" value="Dina" required />
+
+          <label class="field-label" for="newEmail">Email Akademik</label>
+          <input type="text" id="newEmail" value="dina@mahasiswa.ac.id" required />
+
+          <label class="field-label" for="newNim">NIM</label>
+          <input type="text" id="newNim" value="4312401004" required />
+
+          <label class="field-label" for="newPass">Password Akun <span class="pill pill-green" style="font-size:0.68rem;">SHA-256 + Salt</span></label>
+          <input type="text" id="newPass" value="DinaCyber#2026" required />
+
+          <label class="field-label" for="newNik">NIK KTP <span class="pill pill-blue" style="font-size:0.68rem;">AES-GCM</span></label>
+          <input type="text" id="newNik" value="3276016605040004" required />
+
+          <label class="field-label" for="newNilai">Nilai Akhir <span class="pill pill-blue" style="font-size:0.68rem;">AES-GCM</span></label>
+          <input type="text" id="newNilai" value="96" required />
+
+          <button type="submit" class="btn btn-emerald" style="width: 100%; margin-top: 14px;">
+            💾 Simpan ke Tabel users_akademik
+          </button>
+        </form>
+
+        <div class="status-banner info" id="dbInsertMsg" style="margin-top: 12px;">
+          Kunci Master Enkripsi Server: <code>SERVER_AES_KEY_2026</code>
+        </div>
+      </section>
+
+      <!-- TABEL DATABASE LIVE -->
+      <section class="card">
+        <div class="db-header-bar">
+          <div>
+            <div style="font-size: 0.72rem; color: #93c5fd; font-weight: 700; text-transform: uppercase;">Penyimpanan Disk Database</div>
+            <div style="font-family: var(--font-mono); font-size: 1rem; font-weight: 800;">SELECT * FROM users_akademik;</div>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-sm" id="btnViewDump" style="background: #f59e0b; color: #0f172a;" onclick="toggleGlobalReveal(false)">
+              🕵️ Mode SQL Dump (Terenkripsi)
+            </button>
+            <button class="btn btn-sm" id="btnViewDecrypted" style="background: rgba(255,255,255,0.14); color: white;" onclick="toggleGlobalReveal(true)">
+              🔓 Dekripsi NIK &amp; Nilai (Kunci Server)
+            </button>
+          </div>
+        </div>
+
+        <p class="card-desc" style="margin-bottom: 12px;">
+          Perhatikan perbedaan kedua kolom sensitif: saat tombol <strong>"Dekripsi NIK &amp; Nilai"</strong> ditekan, server dapat mengembalikan data asli NIK &amp; Nilai menggunakan <code>SERVER_AES_KEY_2026</code>, tetapi <strong><code>password_hash</code> tetap tidak dapat didekripsi</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table class="sql-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama &amp; Email</th>
+                <th>Salt (Random)</th>
+                <th>Password_Hash (SHA-256)</th>
+                <th>NIK_Ciphertext (AES-GCM)</th>
+                <th>Nilai_Ciphertext (AES-GCM)</th>
+                <th>Uji Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="dbTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL PENJELASAN / DEKRIPSI PER BARIS -->
+  <div class="modal-backdrop" id="infoModal" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <h3 id="modalTitle" style="margin: 0; color: var(--navy-900);">Detail</h3>
+        <button class="btn btn-soft btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. FUNGSI KRIPTOGRAFI DASAR (WEB CRYPTO API - 100% OFFLINE)
+       ========================================================================== */
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
+    const SERVER_AES_KEY = "SERVER_AES_KEY_2026";
+
+    let tab1EncryptedPayload = null;
+    let dbUsers = [];
+    let isGlobalDecryptedView = false;
+    let isLoginAnimating = false;
+
+    function bufToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let bin = "";
+      for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToBuf(base64) {
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function bufToHex(buffer) {
+      return Array.from(new Uint8Array(buffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    async function deriveAesKey(passphrase, saltBytes) {
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        textEncoder.encode(passphrase),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: saltBytes,
+          iterations: 100000,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function aesEncrypt(plaintext, passphrase) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(passphrase, salt);
+      const encrypted = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        textEncoder.encode(plaintext)
+      );
+      return {
+        salt: bufToBase64(salt),
+        iv: bufToBase64(iv),
+        ciphertext: bufToBase64(encrypted),
+      };
+    }
+
+    async function aesDecrypt(payload, passphrase) {
+      const key = await deriveAesKey(passphrase, base64ToBuf(payload.salt));
+      const decrypted = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: base64ToBuf(payload.iv) },
+        key,
+        base64ToBuf(payload.ciphertext)
+      );
+      return textDecoder.decode(decrypted);
+    }
+
+    async function sha256Hex(text) {
+      const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(text));
+      return bufToHex(digest);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /* ==========================================================================
+       2. ANIMASI VISUAL & NAVIGASI TAB
+       ========================================================================== */
+    function scrambleText(el, finalText, duration = 420) {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=#%@&";
+      const start = performance.now();
+      function step(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const fixedLen = Math.floor(p * finalText.length);
+        let res = "";
+        for (let i = 0; i < finalText.length; i++) {
+          if (i < fixedLen || finalText[i] === " " || finalText[i] === "\n") {
+            res += finalText[i];
+          } else {
+            res += chars[Math.floor(Math.random() * chars.length)];
+          }
+        }
+        el.textContent = res;
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = finalText;
+      }
+      requestAnimationFrame(step);
+    }
+
+    function triggerPipelineAnim(id, cls = "is-running", ms = 1100) {
+      const el = document.getElementById(id);
+      el.classList.remove("is-running", "is-decrypting");
+      void el.offsetWidth;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), ms);
+    }
+
+    function switchTab(idx) {
+      document.getElementById("tabBtn1").classList.toggle("active", idx === 1);
+      document.getElementById("tabBtn2").classList.toggle("active", idx === 2);
+      document.getElementById("tabBtn1").setAttribute("aria-selected", idx === 1);
+      document.getElementById("tabBtn2").setAttribute("aria-selected", idx === 2);
+      document.getElementById("tabPanel1").classList.toggle("active", idx === 1);
+      document.getElementById("tabPanel2").classList.toggle("active", idx === 2);
+    }
+
+    /* ==========================================================================
+       3. LOGIKA TAB 1 (ENKRIPSI AES-GCM & HASH SHA-256)
+       ========================================================================== */
+    async function runEncrypt() {
+      const plain = document.getElementById("plainEnc").value;
+      const key = document.getElementById("keyEnc").value;
+      const status = document.getElementById("encStatus");
+      const outCipher = document.getElementById("outCipher");
+      const outDec = document.getElementById("outDecrypted");
+
+      if (!plain.trim()) {
+        status.className = "status-banner err";
+        status.textContent = "Masukkan plaintext terlebih dahulu.";
+        return;
+      }
+      if (key.length < 8) {
+        status.className = "status-banner err";
+        status.textContent = "Kunci rahasia minimal 8 karakter.";
+        return;
+      }
+
+      document.getElementById("encPipeCaption").textContent = "Mengenkripsi: Plaintext ➔ AES-GCM ➔ Ciphertext...";
+      triggerPipelineAnim("encPipeline", "is-running", 1100);
+
+      tab1EncryptedPayload = await aesEncrypt(plain, key);
+      document.getElementById("outSalt").textContent = tab1EncryptedPayload.salt;
+      document.getElementById("outIv").textContent = tab1EncryptedPayload.iv;
+
+      outCipher.classList.remove("error-flash");
+      outCipher.classList.add("success-flash");
+      scrambleText(outCipher, tab1EncryptedPayload.ciphertext, 450);
+
+      outDec.className = "out-box light";
+      outDec.textContent = "Menunggu perintah dekripsi...";
+      status.className = "status-banner ok";
+      status.textContent = "Enkripsi AES-GCM berhasil! Klik 'Dekripsi' untuk memulihkan pesan asli.";
+    }
+
+    async function runDecrypt(wrongKey = false) {
+      const status = document.getElementById("encStatus");
+      const outDec = document.getElementById("outDecrypted");
+
+      if (!tab1EncryptedPayload) {
+        status.className = "status-banner err";
+        status.textContent = "Lakukan enkripsi terlebih dahulu sebelum mendekripsi.";
+        return;
+      }
+
+      const key = wrongKey
+        ? document.getElementById("keyEnc").value + "_SALAH"
+        : document.getElementById("keyEnc").value;
+
+      document.getElementById("encPipeCaption").textContent = wrongKey
+        ? "Menguji Dekripsi dengan Kunci Salah..."
+        : "Mendekripsi: Ciphertext ➔ AES-GCM ➔ Plaintext...";
+      triggerPipelineAnim("encPipeline", "is-decrypting", 1100);
+
+      try {
+        const plain = await aesDecrypt(tab1EncryptedPayload, key);
+        outDec.className = "out-box light success-flash";
+        scrambleText(outDec, plain, 420);
+        status.className = "status-banner ok";
+        status.textContent = "Dekripsi berhasil! Kunci cocok dan authentication tag GCM valid.";
+      } catch (e) {
+        outDec.className = "out-box error-flash";
+        outDec.textContent = "[GAGAL DEKRIPSI] Kunci tidak cocok atau ciphertext telah dimodifikasi!";
+        status.className = "status-banner err";
+        status.textContent = "Dekripsi ditolak oleh AES-GCM karena kunci salah.";
+      }
+    }
+
+    async function runHash() {
+      const text = document.getElementById("plainHash").value;
+      const outHash = document.getElementById("outHash");
+      const status = document.getElementById("hashStatus");
+
+      if (!text) {
+        status.className = "status-banner err";
+        status.textContent = "Masukkan data terlebih dahulu.";
+        return;
+      }
+
+      triggerPipelineAnim("hashPipeline", "is-running", 1050);
+      const digest = await sha256Hex(text);
+      outHash.classList.add("success-flash");
+      scrambleText(outHash, digest, 420);
+      status.className = "status-banner ok";
+      status.textContent = "Digest SHA-256 (64 hex / 256-bit) berhasil dihitung. Proses ini satu arah.";
+    }
+
+    async function runAvalanche() {
+      const orig = document.getElementById("plainHash").value;
+      const status = document.getElementById("hashStatus");
+      if (!orig) {
+        status.className = "status-banner err";
+        status.textContent = "Masukkan data terlebih dahulu.";
+        return;
+      }
+
+      triggerPipelineAnim("hashPipeline", "is-running", 1050);
+      const last = orig.slice(-1);
+      const nextChar = last === "5" ? "6" : last === "a" ? "b" : "X";
+      const modified = orig.slice(0, -1) + nextChar;
+
+      const h1 = await sha256Hex(orig);
+      const h2 = await sha256Hex(modified);
+      document.getElementById("outHash").textContent = h1;
+
+      let diffHex = 0;
+      let diffBits = 0;
+      let diffHtml = "";
+
+      for (let i = 0; i < h1.length; i++) {
+        const xor = parseInt(h1[i], 16) ^ parseInt(h2[i], 16);
+        diffBits += xor.toString(2).split("1").length - 1;
+        if (h1[i] !== h2[i]) {
+          diffHex++;
+          diffHtml += `<span class="hex-changed">${h2[i]}</span>`;
+        } else {
+          diffHtml += `<span class="hex-same">${h2[i]}</span>`;
+        }
+      }
+
+      const pct = Math.round((diffBits / 256) * 100);
+      document.getElementById("avalancheBar").style.width = pct + "%";
+      document.getElementById("avalancheBadge").textContent = `${pct}% Bit Berubah (${diffHex}/64 Hex)`;
+      document.getElementById("avalancheDetail").innerHTML = `
+        <div><strong>Data Awal:</strong> <code>${escapeHtml(orig)}</code></div>
+        <div><strong>Data Diubah (1 karakter):</strong> <code>${escapeHtml(modified)}</code></div>
+        <div class="hex-diff-row">
+          <div style="font-size:0.71rem; color:var(--slate-500); margin-bottom:2px;">Digest Baru (Merah = Karakter Hex Berubah):</div>
+          ${diffHtml}
+        </div>
+      `;
+      status.className = "status-banner info";
+      status.textContent = `Avalanche Effect: Mengubah 1 karakter mengubah ${diffHex}/64 karakter hex (~${pct}% bit).`;
+    }
+
+    /* ==========================================================================
+       4. LOGIKA TAB 2: DATABASE (ALICE, BOB, CHARLIE) & ANIMASI LOGIN
+       ========================================================================== */
+    async function buildUserRecord(id, nama, email, nim, plainPassword, plainNik, plainNilai, isNew = false) {
+      const saltHex = bufToHex(crypto.getRandomValues(new Uint8Array(8)));
+      const passwordHash = await sha256Hex(plainPassword + ":" + saltHex);
+      const nikEnc = await aesEncrypt(plainNik, SERVER_AES_KEY);
+      const nilaiEnc = await aesEncrypt(String(plainNilai), SERVER_AES_KEY);
+
+      return {
+        id,
+        nama,
+        email,
+        nim,
+        demoPassword: plainPassword, // Hanya disimpan di memori simulator untuk tombol preset kelas
+        salt: saltHex,
+        passwordHash,
+        nikEnc,
+        nilaiEnc,
+        plainNikCache: plainNik,
+        plainNilaiCache: String(plainNilai),
+        isNew,
+      };
+    }
+
+    async function initUsersDatabase() {
+      const alice = await buildUserRecord(
+        1,
+        "Alice",
+        "alice@mahasiswa.ac.id",
+        "4312401001",
+        "AlicePass123!",
+        "3276014502040001",
+        "95"
+      );
+      const bob = await buildUserRecord(
+        2,
+        "Bob",
+        "bob@mahasiswa.ac.id",
+        "4312401002",
+        "BobSecure#99",
+        "3174051208030002",
+        "88"
+      );
+      const charlie = await buildUserRecord(
+        3,
+        "Charlie",
+        "charlie@mahasiswa.ac.id",
+        "4312401003",
+        "Charlie@2026",
+        "2171032211040003",
+        "92"
+      );
+
+      dbUsers = [alice, bob, charlie];
+      refreshUserSelectDropdown();
+      renderDatabaseTable();
+    }
+
+    function refreshUserSelectDropdown() {
+      const select = document.getElementById("loginUserSelect");
+      const currentVal = select.value;
+      select.innerHTML = "";
+      dbUsers.forEach((u) => {
+        const opt = document.createElement("option");
+        opt.value = u.id;
+        opt.textContent = `${u.nama} (${u.email})`;
+        select.appendChild(opt);
+      });
+      if (currentVal && dbUsers.some((u) => String(u.id) === currentVal)) {
+        select.value = currentVal;
+      }
+      onSelectLoginUser();
+    }
+
+    function onSelectLoginUser() {
+      const selectedId = Number(document.getElementById("loginUserSelect").value);
+      const user = dbUsers.find((u) => u.id === selectedId);
+      if (!user) return;
+      document.getElementById("stageUserLabel").textContent = user.nama;
+      document.getElementById("loginPassInput").value = user.demoPassword;
+    }
+
+    function setLoginPasswordPreset(isCorrect) {
+      const selectedId = Number(document.getElementById("loginUserSelect").value);
+      const user = dbUsers.find((u) => u.id === selectedId);
+      if (!user) return;
+      document.getElementById("loginPassInput").value = isCorrect
+        ? user.demoPassword
+        : user.demoPassword + "_SALAH";
+    }
+
+    function renderDatabaseTable(highlightedUserId = null) {
+      const tbody = document.getElementById("dbTableBody");
+      tbody.innerHTML = "";
+
+      dbUsers.forEach((u) => {
+        const tr = document.createElement("tr");
+        tr.id = `db-row-${u.id}`;
+        if (highlightedUserId === u.id) tr.classList.add("row-queried-highlight");
+        if (u.isNew) {
+          tr.classList.add("row-new-insert");
+          u.isNew = false;
+        }
+
+        const nikDisplay = isGlobalDecryptedView
+          ? `<span class="pill pill-green" style="font-size:0.68rem;">🔓 DEKRIPSI</span><br/><strong>${escapeHtml(u.plainNikCache)}</strong>`
+          : `<span class="pill pill-blue" style="font-size:0.68rem;">🔐 CIPHERTEXT</span><br/>${escapeHtml(u.nikEnc.ciphertext.slice(0, 22))}...`;
+
+        const nilaiDisplay = isGlobalDecryptedView
+          ? `<span class="pill pill-green" style="font-size:0.68rem;">🔓 DEKRIPSI</span><br/><strong>${escapeHtml(u.plainNilaiCache)}</strong>`
+          : `<span class="pill pill-blue" style="font-size:0.68rem;">🔐 CIPHERTEXT</span><br/>${escapeHtml(u.nilaiEnc.ciphertext.slice(0, 18))}...`;
+
+        tr.innerHTML = `
+          <td><strong>#${u.id}</strong></td>
+          <td>
+            <div style="font-weight:800; color:var(--navy-900);">${escapeHtml(u.nama)}</div>
+            <div style="font-size:0.76rem; color:var(--slate-600);">${escapeHtml(u.email)}</div>
+            <div style="font-size:0.72rem; color:var(--slate-400);">NIM: ${escapeHtml(u.nim)}</div>
+          </td>
+          <td class="mono-cell" style="color:var(--amber-700); font-weight:700;">${escapeHtml(u.salt)}</td>
+          <td class="mono-cell" style="color:var(--emerald-700);">
+            <span class="pill pill-green" style="font-size:0.67rem; margin-bottom:3px;">SHA-256 (1-ARAH)</span><br/>
+            ${escapeHtml(u.passwordHash)}
+          </td>
+          <td class="mono-cell" style="color:var(--navy-800);">${nikDisplay}</td>
+          <td class="mono-cell" style="color:var(--navy-800);">${nilaiDisplay}</td>
+          <td>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <button class="btn btn-primary btn-sm" onclick="selectAndSimulateUser(${u.id})">
+                ▶️ Simulasi Login
+              </button>
+              <button class="btn btn-danger-soft btn-sm" onclick="showWhyHashIrreversible(${u.id})">
+                🚫 Dekripsi Password?
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleGlobalReveal(revealPlain) {
+      isGlobalDecryptedView = revealPlain;
+      const btnDump = document.getElementById("btnViewDump");
+      const btnDec = document.getElementById("btnViewDecrypted");
+
+      if (revealPlain) {
+        btnDec.style.background = "#10b981";
+        btnDec.style.color = "#0f172a";
+        btnDump.style.background = "rgba(255,255,255,0.14)";
+        btnDump.style.color = "white";
+      } else {
+        btnDump.style.background = "#f59e0b";
+        btnDump.style.color = "#0f172a";
+        btnDec.style.background = "rgba(255,255,255,0.14)";
+        btnDec.style.color = "white";
+      }
+      renderDatabaseTable();
+    }
+
+    async function handleAddUser(event) {
+      event.preventDefault();
+      const nama = document.getElementById("newNama").value.trim();
+      const email = document.getElementById("newEmail").value.trim().toLowerCase();
+      const nim = document.getElementById("newNim").value.trim();
+      const pass = document.getElementById("newPass").value;
+      const nik = document.getElementById("newNik").value.trim();
+      const nilai = document.getElementById("newNilai").value.trim();
+      const msg = document.getElementById("dbInsertMsg");
+
+      if (dbUsers.some((u) => u.email === email)) {
+        msg.className = "status-banner err";
+        msg.textContent = `Email ${email} sudah terdaftar di tabel users_akademik.`;
+        return;
+      }
+
+      const nextId = dbUsers.length ? Math.max(...dbUsers.map((u) => u.id)) + 1 : 1;
+      const newUser = await buildUserRecord(nextId, nama, email, nim, pass, nik, nilai, true);
+      dbUsers.push(newUser);
+
+      refreshUserSelectDropdown();
+      renderDatabaseTable();
+
+      msg.className = "status-banner ok";
+      msg.innerHTML = `Berhasil menambahkan <strong>${escapeHtml(nama)}</strong>! Password disimpan sebagai <em>SHA-256 + Salt</em>, sedangkan NIK &amp; Nilai dienkripsi <em>AES-GCM</em>.`;
+    }
+
+    function selectAndSimulateUser(userId) {
+      document.getElementById("loginUserSelect").value = String(userId);
+      onSelectLoginUser();
+      document.querySelector(".login-stage-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => runAnimatedLoginFlow(), 350);
+    }
+
+    function showWhyHashIrreversible(userId) {
+      const u = dbUsers.find((item) => item.id === userId);
+      if (!u) return;
+      document.getElementById("modalTitle").textContent = `🚫 Mengapa Password ${u.nama} Tidak Bisa Didekripsi?`;
+      document.getElementById("modalBody").innerHTML = `
+        <div class="status-banner err" style="margin-top:0;">
+          Kolom <code>password_hash</code> dihasilkan oleh fungsi satu arah <strong>SHA-256</strong>. Bahkan Admin Database maupun Backend Server tidak memiliki kunci untuk mengembalikannya ke teks asli.
+        </div>
+        <p style="font-size:0.88rem; color:var(--slate-700); margin-top:10px;">
+          <strong>Nilai tersimpan di database untuk ${escapeHtml(u.nama)}:</strong>
+        </p>
+        <div class="out-box" style="font-size:0.76rem;">Salt: ${escapeHtml(u.salt)}\nHash: ${escapeHtml(u.passwordHash)}</div>
+        <p style="font-size:0.85rem; color:var(--slate-600); margin-top:10px;">
+          Sebaliknya, kolom <strong>NIK</strong> dan <strong>Nilai</strong> dienkripsi dengan <strong>AES-GCM</strong> sehingga dapat dipulihkan memakai tombol <em>"Dekripsi NIK &amp; Nilai (Kunci Server)"</em>.
+        </p>
+        <div style="text-align:right; margin-top:14px;">
+          <button class="btn btn-primary" onclick="closeModal()">Mengerti</button>
+        </div>
+      `;
+      document.getElementById("infoModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("infoModal").classList.remove("open");
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === "infoModal") closeModal();
+    }
+
+    /* ==========================================================================
+       5. ANIMASI MULTI-TAHAP VERIFIKASI LOGIN & PEMBACAAN DATABASE
+       ========================================================================== */
+    function fireWireBeam(beamId, animClass, duration) {
+      const beam = document.getElementById(beamId);
+      beam.classList.remove("anim-right", "anim-left");
+      void beam.offsetWidth;
+      beam.style.animationDuration = `${Math.max(450, duration * 0.75)}ms`;
+      beam.classList.add(animClass);
+    }
+
+    function resetLoginStageVisuals() {
+      ["actorClient", "actorServer", "actorDb"].forEach((id) => {
+        document.getElementById(id).className = "actor-box";
+      });
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`stepPill${i}`).className = "step-pill";
+      }
+      document.getElementById("hashCompareBox").classList.remove("visible");
+      renderDatabaseTable(null);
+    }
+
+    async function runAnimatedLoginFlow() {
+      if (isLoginAnimating) return;
+      isLoginAnimating = true;
+
+      const btn = document.getElementById("btnRunLogin");
+      btn.disabled = true;
+
+      const stepDelay = Number(document.getElementById("animSpeedSelect").value);
+      const selectedId = Number(document.getElementById("loginUserSelect").value);
+      const passwordInput = document.getElementById("loginPassInput").value;
+      const user = dbUsers.find((u) => u.id === selectedId);
+
+      if (!user) {
+        isLoginAnimating = false;
+        btn.disabled = false;
+        return;
+      }
+
+      resetLoginStageVisuals();
+
+      const actorClient = document.getElementById("actorClient");
+      const actorServer = document.getElementById("actorServer");
+      const actorDb = document.getElementById("actorDb");
+
+      const screenClient = document.getElementById("screenClient");
+      const screenServer = document.getElementById("screenServer");
+      const screenDb = document.getElementById("screenDb");
+
+      // ------------------------------------------------------------------
+      // TAHAP 1: CLIENT MENGIRIM EMAIL & PASSWORD KE SERVER
+      // ------------------------------------------------------------------
+      document.getElementById("stepPill1").classList.add("current");
+      actorClient.classList.add("active-actor");
+      screenClient.innerHTML =
+        `<span style="color:#38bdf8;">POST /api/login</span>\n` +
+        `email: "${escapeHtml(user.email)}"\n` +
+        `password: "${escapeHtml(passwordInput)}"\n` +
+        `Mengirim paket ke Server...`;
+
+      fireWireBeam("beamClientToServer", "anim-right", stepDelay);
+      await sleep(stepDelay);
+      document.getElementById("stepPill1").className = "step-pill done";
+
+      // ------------------------------------------------------------------
+      // TAHAP 2: SERVER QUERY KE DATABASE & BACA SALT + PASSWORD_HASH
+      // ------------------------------------------------------------------
+      document.getElementById("stepPill2").classList.add("current");
+      actorClient.classList.remove("active-actor");
+      actorServer.classList.add("active-actor");
+
+      screenServer.innerHTML =
+        `<span style="color:#fbbf24;">[Query Database]</span>\n` +
+        `SELECT salt, password_hash\n` +
+        `FROM users_akademik\n` +
+        `WHERE email = '${escapeHtml(user.email)}';`;
+
+      fireWireBeam("beamServerToDb", "anim-right", stepDelay);
+      await sleep(Math.round(stepDelay * 0.65));
+
+      // Sorot Database & baris user yang sedang dibaca
+      actorDb.classList.add("db-reading");
+      renderDatabaseTable(user.id);
+      const targetRow = document.getElementById(`db-row-${user.id}`);
+      if (targetRow) {
+        targetRow.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      screenDb.innerHTML =
+        `<span style="color:#fbbf24;">✔ Baris Ditemukan (ID #${user.id} - ${escapeHtml(user.nama)})</span>\n` +
+        `Membaca kolom:\n` +
+        `• salt: ${user.salt}\n` +
+        `• password_hash: ${user.passwordHash.slice(0, 22)}...`;
+
+      await sleep(Math.round(stepDelay * 0.65));
+      fireWireBeam("beamDbToServer", "anim-left", stepDelay);
+      await sleep(Math.round(stepDelay * 0.65));
+
+      actorDb.classList.remove("db-reading");
+      document.getElementById("stepPill2").className = "step-pill done";
+
+      // ------------------------------------------------------------------
+      // TAHAP 3: SERVER MENGHITUNG SHA-256(password_input + salt)
+      // ------------------------------------------------------------------
+      document.getElementById("stepPill3").classList.add("current");
+      const computedHash = await sha256Hex(passwordInput + ":" + user.salt);
+
+      screenServer.innerHTML =
+        `<span style="color:#34d399;">[Proses Hashing di Server]</span>\n` +
+        `Input: "${escapeHtml(passwordInput)}" + "${user.salt}"\n` +
+        `Menjalankan SHA-256...\n` +
+        `Hasil: ${computedHash.slice(0, 28)}...`;
+
+      await sleep(stepDelay);
+      document.getElementById("stepPill3").className = "step-pill done";
+
+      // ------------------------------------------------------------------
+      // TAHAP 4: PERBANDINGAN COMPUTED HASH VS STORED PASSWORD_HASH
+      // ------------------------------------------------------------------
+      document.getElementById("stepPill4").classList.add("current");
+      const isMatch = computedHash === user.passwordHash;
+
+      const compareBox = document.getElementById("hashCompareBox");
+      compareBox.classList.add("visible");
+      document.getElementById("compareComputedHash").textContent = computedHash;
+      document.getElementById("compareStoredHash").textContent = user.passwordHash;
+
+      const badge = document.getElementById("compareResultBadge");
+      const note = document.getElementById("compareFinalNote");
+
+      if (isMatch) {
+        document.getElementById("compareComputedHash").className = "out-box success-flash";
+        document.getElementById("compareStoredHash").className = "out-box success-flash";
+        badge.className = "pill pill-green";
+        badge.textContent = "✅ IDENTIK (64/64 Karakter Hex Cocok)";
+        note.style.color = "var(--emerald-700)";
+        note.textContent = `Hash cocok 100%! Server memastikan ${user.nama} memasukkan password yang benar tanpa pernah mendekripsi password dari database.`;
+      } else {
+        document.getElementById("compareComputedHash").className = "out-box error-flash";
+        document.getElementById("compareStoredHash").className = "out-box";
+        badge.className = "pill pill-rose";
+        badge.textContent = "❌ BERBEDA (Hash Tidak Cocok)";
+        note.style.color = "var(--rose-600)";
+        note.textContent = `Password yang dimasukkan menghasilkan digest SHA-256 yang sama sekali berbeda dari data di database.`;
+      }
+
+      await sleep(stepDelay);
+      document.getElementById("stepPill4").className = isMatch ? "step-pill done" : "step-pill failed";
+
+      // ------------------------------------------------------------------
+      // TAHAP 5: KEPUTUSAN AUTENTIKASI DIKIRIM KEMBALI KE CLIENT
+      // ------------------------------------------------------------------
+      document.getElementById("stepPill5").classList.add("current");
+      fireWireBeam("beamServerToClient", "anim-left", stepDelay);
+      await sleep(Math.round(stepDelay * 0.75));
+
+      actorServer.classList.remove("active-actor");
+      if (isMatch) {
+        actorServer.classList.add("verify-ok");
+        actorClient.classList.add("verify-ok");
+        screenServer.innerHTML =
+          `<span style="color:#34d399; font-weight:800;">✔ VERIFIKASI SUKSES (HTTP 200)</span>\n` +
+          `User: ${escapeHtml(user.nama)} (${escapeHtml(user.nim)})\n` +
+          `Menerbitkan Session Token JWT...`;
+        screenClient.innerHTML =
+          `<span style="color:#34d399; font-weight:800;">✅ LOGIN BERHASIL!</span>\n` +
+          `Selamat datang, ${escapeHtml(user.nama)}!\n` +
+          `Token sesi diterima dari server.`;
+        document.getElementById("stepPill5").className = "step-pill done";
+      } else {
+        actorServer.classList.add("verify-fail");
+        actorClient.classList.add("verify-fail");
+        screenServer.innerHTML =
+          `<span style="color:#fb7185; font-weight:800;">✖ VERIFIKASI GAGAL (HTTP 401)</span>\n` +
+          `Computed Hash != Stored Hash\n` +
+          `Akses ditolak untuk ${escapeHtml(user.nama)}.`;
+        screenClient.innerHTML =
+          `<span style="color:#fb7185; font-weight:800;">❌ LOGIN DITOLAK!</span>\n` +
+          `Password salah. Server menolak permintaan masuk.`;
+        document.getElementById("stepPill5").className = "step-pill failed";
+      }
+
+      isLoginAnimating = false;
+      btn.disabled = false;
+    }
+
+    /* ==========================================================================
+       6. INISIALISASI SAAT HALAMAN DIMUAT
+       ========================================================================== */
+    window.addEventListener("DOMContentLoaded", async () => {
+      await runEncrypt();
+      await runHash();
+      await initUsersDatabase();
+    });
+  </script>
+</body>
+</html>

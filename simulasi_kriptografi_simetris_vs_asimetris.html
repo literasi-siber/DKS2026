@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Interaktif: Enkripsi Simetris vs Asimetris</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-light: #334155;
+    --border: #38bdf833;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 75%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  main { max-width: 1140px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.8vw, 2rem);
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+  /* Mode Switcher */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    font-size: 0.9rem;
+  }
+  .tab-btn.active {
+    background: var(--blue);
+    color: white;
+    box-shadow: 0 4px 14px #3b82f655;
+  }
+
+  /* Control Bar & Custom Input */
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    background: var(--surface);
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .input-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .input-group input {
+    flex: 1;
+    min-width: 220px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus { border-color: var(--cyan); }
+
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  .ctrl-btn:hover { background: #334155; }
+  .ctrl-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e16;
+    font-weight: 700;
+  }
+  .ctrl-btn.primary:hover { filter: brightness(1.1); }
+
+  /* Main Simulation Stage */
+  .panel {
+    background: var(--surface);
+    border: 1px solid #334155;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 40px #00000044;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mode-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .mode-title h2 { margin: 0; font-size: 1.25rem; color: white; }
+  .mode-title p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+  .key-legend { display: flex; gap: 10px; flex-wrap: wrap; }
+  .badge-key {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .k-sym { background: #f59e0b22; color: #fbbf24; border: 1px solid #f59e0b66; }
+  .k-pub { background: #3b82f622; color: #60a5fa; border: 1px solid #3b82f666; }
+  .k-priv { background: #10b98122; color: #34d399; border: 1px solid #10b98166; }
+
+  /* 5-Column Pipeline */
+  .pipeline {
+    display: grid;
+    grid-template-columns: 1fr 48px 1fr 48px 1.15fr 48px 1fr 48px 1fr;
+    align-items: center;
+    gap: 6px;
+    margin: 28px 0;
+  }
+
+  .node {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    min-height: 195px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+
+  .node.active {
+    opacity: 1;
+    transform: scale(1.03);
+    border-color: var(--cyan);
+    box-shadow: 0 0 25px #06b6d433;
+    background: #0f172a;
+  }
+
+  .node.done {
+    opacity: 0.92;
+    border-color: #10b98166;
+  }
+
+  .node.danger.active {
+    border-color: var(--amber);
+    box-shadow: 0 0 25px #f59e0b33;
+  }
+
+  .node-tag {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .node-icon {
+    font-size: 2.2rem;
+    margin: 6px 0;
+    transition: transform 0.3s ease;
+  }
+  .node.active .node-icon { transform: scale(1.12); }
+
+  .node-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 6px; }
+
+  .data-box {
+    background: #1e293b;
+    border: 1px dashed #475569;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+    color: #e2e8f0;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .data-box.cipher { color: #fbbf24; border-color: #f59e0b55; background: #451a0333; }
+  .data-box.plain-ok { color: #34d399; border-color: #10b98155; background: #064e3b33; }
+
+  /* Floating Key Pill inside Engine Nodes */
+  .injected-key {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    transition: all 0.4s ease;
+    box-shadow: 0 4px 12px #00000066;
+  }
+  .node.active .injected-key {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Eavesdropper Alert inside Network Node */
+  .hacker-alert {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    color: #fca5a5;
+    background: #7f1d1d55;
+    border: 1px solid #ef444466;
+    padding: 4px 6px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .node.active .hacker-alert { opacity: 1; }
+
+  /* Animated Connectors */
+  .connector {
+    height: 4px;
+    background: #334155;
+    border-radius: 4px;
+    position: relative;
+  }
+  .connector::after {
+    content: '';
+    position: absolute;
+    right: -2px;
+    top: -5px;
+    border-left: 9px solid #64748b;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+  }
+  .connector.flowing { background: var(--cyan); }
+  .connector.flowing::after { border-left-color: var(--cyan); }
+
+  .packet {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 12px #38bdf8;
+    top: -5px;
+    left: 0;
+    opacity: 0;
+  }
+  .connector.flowing .packet {
+    opacity: 1;
+    animation: flowX 1s linear infinite;
+  }
+  @keyframes flowX {
+    0% { left: 0; }
+    100% { left: calc(100% - 14px); }
+  }
+
+  /* Narrative & Step Progress */
+  .narrative-box {
+    background: #0f172a;
+    border-left: 4px solid var(--cyan);
+    padding: 16px 20px;
+    border-radius: 12px;
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .narrative-text { font-size: 0.98rem; line-height: 1.55; color: #f1f5f9; flex: 1; }
+  .step-counter {
+    background: #1e293b;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--cyan);
+    border: 1px solid #334155;
+  }
+
+  .step-pills {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .pill {
+    background: #0f172a;
+    border: 1px solid #334155;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill:hover { border-color: #64748b; }
+  .pill.current {
+    background: #0284c733;
+    border-color: var(--cyan);
+    color: white;
+    font-weight: 700;
+  }
+
+  .tech-note {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #334155;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Key Distribution Visual Box */
+  .dist-stage {
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 22px;
+    position: relative;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .dist-stage.breach-mode {
+    border-color: #ef444488;
+    box-shadow: 0 0 30px #ef444422;
+  }
+  .dist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .dist-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dist-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .dist-badge {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .action-pill-btn {
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .action-pill-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .action-pill-btn.safe-btn {
+    background: #065f46;
+    border-color: #10b981;
+    color: #ecfdf5;
+  }
+  .action-pill-btn.danger-btn {
+    background: #7f1d1d;
+    border-color: #ef4444;
+    color: #fef2f2;
+  }
+  .action-pill-btn.test-btn {
+    background: #1e3a8a;
+    border-color: #3b82f6;
+    color: #eff6ff;
+  }
+  .dist-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 2.1fr 1.05fr;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .human-card {
+    background: #1e293b;
+    border: 2px solid #475569;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.35s ease;
+  }
+  .human-card.highlight {
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px #06b6d433;
+    transform: translateY(-2px);
+  }
+  .human-card.compromised {
+    border-color: var(--red);
+    box-shadow: 0 0 24px #ef444444;
+  }
+  .human-avatar {
+    font-size: 2.8rem;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .human-role {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: #f8fafc;
+  }
+  .human-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .vault-box {
+    background: #0f172a;
+    border: 1px dashed #475569;
+    border-radius: 10px;
+    padding: 9px;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+  }
+  .vault-title {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .vault-item {
+    font-family: 'Consolas', monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    display: inline-block;
+  }
+  .channel-track {
+    position: relative;
+    background: #1e293b;
+    border: 1px dashed #475569;
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .channel-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .key-packet-track {
+    height: 38px;
+    background: #0f172a;
+    border-radius: 999px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1px solid #334155;
+    margin: 4px 0;
+  }
+  .moving-key-pill {
+    position: absolute;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 2px 12px #00000099;
+    transition: all 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0;
+    z-index: 2;
+  }
+  .eve-card {
+    margin-top: 8px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    transition: all 0.35s ease;
+  }
+  .eve-card.eve-win {
+    background: #450a0a;
+    border: 1.5px solid #ef4444;
+    box-shadow: 0 0 18px #ef444455;
+  }
+  .eve-card.eve-fail {
+    background: #064e3b88;
+    border: 1.5px solid #10b981;
+  }
+  .eve-icon {
+    font-size: 1.9rem;
+    flex-shrink: 0;
+  }
+  .eve-details {
+    flex: 1;
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+  .eve-cracked-box {
+    margin-top: 5px;
+    background: #7f1d1d;
+    border: 1px dashed #fca5a5;
+    color: #fef2f2;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    animation: pulseAlert 1.5s infinite;
+  }
+  @keyframes pulseAlert {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.78; }
+  }
+  .dist-status {
+    margin-top: 12px;
+    background: #0f172a;
+    border-left: 4px solid var(--amber);
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+    line-height: 1.5;
+  }
+  .dist-status.danger-status {
+    border-left-color: var(--red);
+    background: #450a0a66;
+    color: #fecaca;
+  }
+  .dist-status.safe-status {
+    border-left-color: var(--green);
+    background: #064e3b44;
+  }
+  .node.danger.breached {
+    border-color: var(--red);
+    background: #2a0a0a;
+    box-shadow: 0 0 28px #ef444455;
+  }
+  .hacker-alert.breached-alert {
+    background: #991b1b;
+    border-color: #f87171;
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* Key File Inspector */
+  .keyfile-section {
+    margin-top: 22px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .keyfile-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .keyfile-top h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .keyfile-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .keyfile-grid.two-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+  .file-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .file-card.pub-card { border-color: #3b82f666; }
+  .file-card.priv-card { border-color: #ef444466; }
+  .file-card.sym-card { border-color: #f59e0b66; }
+  .file-header {
+    background: #1e293b;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #334155;
+    font-size: 0.82rem;
+  }
+  .file-name {
+    font-family: 'Consolas', monospace;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .file-actions { display: flex; gap: 6px; }
+  .mini-btn {
+    background: #0f172a;
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .mini-btn:hover { background: #334155; }
+  .file-body {
+    padding: 12px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: #cbd5e1;
+    word-break: break-all;
+    white-space: pre-wrap;
+    margin: 0;
+    position: relative;
+    transition: filter 0.25s ease;
+  }
+  .file-body.blurred {
+    filter: blur(5px);
+    user-select: none;
+  }
+  .file-footer {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    background: #1e293b88;
+    border-top: 1px solid #334155;
+  }
+
+  @media (max-width: 960px) {
+    .pipeline { grid-template-columns: 1fr; }
+    .connector { width: 4px; height: 28px; margin: 0 auto; }
+    .connector::after {
+      right: -5px; top: auto; bottom: -2px;
+      border-top: 9px solid #64748b;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 0;
+    }
+    .connector.flowing::after { border-top-color: var(--cyan); border-left-color: transparent; }
+    .connector.flowing .packet { animation: flowY 1s linear infinite; left: -5px; }
+    @keyframes flowY { 0% { top: 0; } 100% { top: calc(100% - 14px); } }
+    .node { min-height: auto; }
+    .step-pills { grid-template-columns: 1fr; }
+    .toolbar { grid-template-columns: 1fr; }
+    .dist-grid, .keyfile-grid.two-cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div>
+      <h1>Simulasi Kriptografi: Simetris vs Asimetris</h1>
+      <p class="subtitle">Visualisasi Interaktif Distribusi Kunci, Struktur File Kunci, Enkripsi & Dekripsi Pesan.</p>
+    </div>
+    <div class="tabs">
+      <button id="btnSym" class="tab-btn active" onclick="setMode('sym')">1. Enkripsi Simetris (AES-256)</button>
+      <button id="btnAsym" class="tab-btn" onclick="setMode('asym')">2. Enkripsi Asimetris (RSA-2048)</button>
+    </div>
+  </header>
+
+  <div id="simContainer">
+    <section class="panel" style="margin-bottom: 22px;">
+      <div class="mode-banner">
+        <div class="mode-title">
+          <h2 id="modeHeading">Enkripsi Simetris (Contoh: AES-256)</h2>
+          <p id="modeDesc">Pengirim dan penerima memakai <strong>1 kunci rahasia yang sama</strong> untuk mengunci dan membuka pesan.</p>
+        </div>
+        <div class="key-legend" id="keyLegend"></div>
+      </div>
+
+      <!-- BAGIAN 1: VISUALISASI DISTRIBUSI KUNCI DENGAN IKON MANUSIA -->
+      <div class="dist-stage" id="distStage"></div>
+
+      <!-- BAGIAN 2: PANEL ISI FILE KUNCI NYATA -->
+      <div class="keyfile-section" id="keyfileSection" style="margin-top:0; margin-bottom:22px;"></div>
+
+      <!-- BAGIAN 3: SIMULASI ALUR ENKRIPSI & DEKRIPSI PESAN -->
+      <div class="toolbar" style="background:#0b1120; margin-bottom:18px;">
+        <div class="input-group">
+          <label for="msgInput">Pesan Rahasia:</label>
+          <input type="text" id="msgInput" value="Halo, mahasiswa RKS!" maxlength="40" oninput="updateLiveText()">
+        </div>
+        <div class="controls">
+          <button class="ctrl-btn" onclick="prevStep()">◀ Mundur</button>
+          <button class="ctrl-btn primary" id="playBtn" onclick="togglePlay()">▶ Putar Otomatis</button>
+          <button class="ctrl-btn" onclick="nextStep()">Maju ▶</button>
+          <button class="ctrl-btn" onclick="resetSim()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="pipeline">
+        <!-- Node 0: Sender Plaintext -->
+        <div class="node" id="node0">
+          <span class="node-tag">1. Pengirim (👨‍💻 Alice)</span>
+          <div class="node-icon">📝</div>
+          <div class="node-title">Plaintext Asli</div>
+          <div class="data-box" id="boxPlainSrc">Halo, mahasiswa RKS!</div>
+        </div>
+
+        <div class="connector" id="conn0"><span class="packet"></span></div>
+
+        <!-- Node 1: Encryption Engine -->
+        <div class="node" id="node1">
+          <div class="injected-key k-sym" id="encKeyBadge">🔑 Secret Key</div>
+          <span class="node-tag">2. Proses Enkripsi</span>
+          <div class="node-icon">⚙️</div>
+          <div class="node-title" id="encTitle">Mesin AES</div>
+          <div class="data-box" style="font-size:0.75rem; color:#94a3b8;" id="encSubDesc">Mengunci pesan dengan kunci rahasia</div>
+        </div>
+
+        <div class="connector" id="conn1"><span class="packet"></span></div>
+
+        <!-- Node 2: Public Network / Ciphertext -->
+        <div class="node danger" id="node2">
+          <span class="node-tag">3. Jaringan Publik</span>
+          <div class="node-icon">🔒</div>
+          <div class="node-title">Ciphertext</div>
+          <div class="data-box cipher" id="boxCipher">U2FsdGVkX1+9x8...</div>
+          <div class="hacker-alert" id="hackerAlertBox">🕵️ Penyadap melihat data acak & tidak bisa membacanya!</div>
+        </div>
+
+        <div class="connector" id="conn2"><span class="packet"></span></div>
+
+        <!-- Node 3: Decryption Engine -->
+        <div class="node" id="node3">
+          <div class="injected-key k-sym" id="decKeyBadge">🔑 Secret Key</div>
+          <span class="node-tag">4. Proses Dekripsi</span>
+          <div class="node-icon">🔓</div>
+          <div class="node-title" id="decTitle">Dekripsi AES</div>
+          <div class="data-box" style="font-size:0.75rem; color:#94a3b8;" id="decSubDesc">Membuka kunci sandi ke bentuk semula</div>
+        </div>
+
+        <div class="connector" id="conn3"><span class="packet"></span></div>
+
+        <!-- Node 4: Receiver Plaintext -->
+        <div class="node" id="node4">
+          <span class="node-tag">5. Penerima (👩‍💻 Bob)</span>
+          <div class="node-icon">✅</div>
+          <div class="node-title">Plaintext Pulih</div>
+          <div class="data-box plain-ok" id="boxPlainDst">Menunggu dekripsi...</div>
+        </div>
+      </div>
+
+      <div class="narrative-box">
+        <div class="narrative-text" id="narrativeText"></div>
+        <div class="step-counter" id="stepCounter">Tahap 1 / 5</div>
+      </div>
+
+      <div class="step-pills" id="stepPills"></div>
+
+      <div class="tech-note" id="techNote"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+  let mode = 'sym';
+  let step = 0;
+  let timer = null;
+  let distStep = 0;
+  let distScenario = 'safe'; // 'safe' | 'leak' (sym) | 'attacker_pub' (asym)
+  let distTimer = null;
+  let keySalt = 1;
+  let blurPrivate = true;
+
+  let currentKeys = {
+    symHex: '',
+    symB64: '',
+    pubPem: '',
+    privPem: ''
+  };
+
+  function randomHex(bytes) {
+    const arr = new Uint8Array(bytes);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < bytes; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function hexToBase64(hex) {
+    const bytes = hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16));
+    let bin = '';
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+  }
+
+  function chunkString(str, len) {
+    return str.match(new RegExp('.{1,' + len + '}', 'g')).join('\n');
+  }
+
+  function regenerateKeys() {
+    keySalt++;
+    // 256-bit (32 bytes) AES Key
+    const hex32 = randomHex(32);
+    currentKeys.symHex = hex32.toUpperCase();
+    currentKeys.symB64 = hexToBase64(hex32);
+
+    // Simulated PEM structure for RSA-2048 Public & Private Key
+    const pubBody = hexToBase64(randomHex(96));
+    const privBody = hexToBase64(randomHex(168));
+    currentKeys.pubPem = `-----BEGIN PUBLIC KEY-----\n${chunkString(pubBody, 56)}\n-----END PUBLIC KEY-----`;
+    currentKeys.privPem = `-----BEGIN RSA PRIVATE KEY-----\n${chunkString(privBody, 56)}\n-----END RSA PRIVATE KEY-----`;
+
+    renderKeyFiles();
+    updateLiveText();
+  }
+
+  function copyText(elementId, btnEl) {
+    const el = document.getElementById(elementId);
+    const temp = document.createElement('textarea');
+    temp.value = el.textContent;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+
+    const orig = btnEl.textContent;
+    btnEl.textContent = '✓ Tersalin';
+    setTimeout(() => btnEl.textContent = orig, 1400);
+  }
+
+  function toggleBlurPrivate() {
+    blurPrivate = !blurPrivate;
+    const privEl = document.getElementById('privPemContent');
+    const btnEl = document.getElementById('toggleBlurBtn');
+    if (privEl && btnEl) {
+      privEl.classList.toggle('blurred', blurPrivate);
+      btnEl.textContent = blurPrivate ? '👁️ Tampilkan' : '🙈 Sembunyikan';
+    }
+  }
+
+  function startDistScenario(scenario) {
+    stopDistAnim();
+    distScenario = scenario;
+    distStep = 0;
+    renderDistStage();
+    updateLiveText();
+
+    distTimer = setInterval(() => {
+      if (distStep < 3) {
+        distStep++;
+        renderDistStage();
+        updateLiveText();
+      } else {
+        stopDistAnim();
+      }
+    }, 1750);
+  }
+
+  function stopDistAnim() {
+    if (distTimer) {
+      clearInterval(distTimer);
+      distTimer = null;
+    }
+  }
+
+  function resetDistAnim() {
+    stopDistAnim();
+    distScenario = 'safe';
+    distStep = 0;
+    renderDistStage();
+    updateLiveText();
+  }
+
+  function renderDistStage() {
+    const el = document.getElementById('distStage');
+    const secretMsg = document.getElementById('msgInput') ? (document.getElementById('msgInput').value || 'Halo, mahasiswa RKS!') : 'Halo, mahasiswa RKS!';
+    const isSymLeak = mode === 'sym' && distScenario === 'leak';
+    const isAsymAttackerTest = mode === 'asym' && distScenario === 'attacker_pub';
+
+    el.classList.toggle('breach-mode', isSymLeak && distStep >= 2);
+
+    if (mode === 'sym') {
+      const aliceItems = distStep >= 1
+        ? `<span class="vault-item k-sym">🔑 aes256_secret.key</span>
+           <span style="font-size:0.68rem; color:#fcd34d;">Dipakai untuk ENKRIPSI</span>`
+        : `<span style="font-size:0.75rem; color:#64748b;">Belum ada kunci</span>`;
+
+      const bobItems = distStep >= 3
+        ? `<span class="vault-item k-sym">🔑 aes256_secret.key</span>
+           <span style="font-size:0.68rem; color:#fcd34d;">Kunci SAMA untuk DEKRIPSI</span>`
+        : `<span style="font-size:0.75rem; color:#64748b;">Menunggu kunci...</span>`;
+
+      let pillStyle = 'opacity:0; left: 10px;';
+      if (distStep === 1) {
+        pillStyle = 'opacity:1; left: 10px;';
+      } else if (distStep === 2) {
+        pillStyle = isSymLeak
+          ? 'opacity:1; left: calc(50% - 75px); box-shadow: 0 0 18px #ef4444;'
+          : 'opacity:1; left: calc(100% - 165px);';
+      } else if (distStep === 3) {
+        pillStyle = 'opacity:1; left: calc(100% - 165px);';
+      }
+
+      const channelTitle = isSymLeak
+        ? `<span class="channel-label" style="color:#f87171;">⚠️ Jalur Internet Tidak Aman (Kunci Dikirim Terbuka!) ➔</span>`
+        : `<span class="channel-label" style="color:#34d399;">🛡️ Jalur Aman Tertutup / Tatap Muka (Wajib Rahasia!) ➔</span>`;
+
+      let eveHtml = '';
+      if (!isSymLeak) {
+        eveHtml = `
+          <div class="eve-card">
+            <div class="eve-icon">🕵️</div>
+            <div class="eve-details">
+              <strong style="color:#cbd5e1;">Penyerang (Eve) — Memantau Jaringan</strong><br>
+              <span style="color:#94a3b8;">Kunci dikirim lewat jalur rahasia di luar jangkauan Eve. Eve <strong>tidak punya kunci</strong> sehingga pesan tetap aman.</span>
+            </div>
+          </div>`;
+      } else {
+        const crackedHtml = distStep >= 2
+          ? `<div class="eve-cracked-box">
+               🚨 KUNCI DICURI: <code>aes256_secret.key</code>!<br>
+               🔓 Hasil Dekripsi Penyerang: "${secretMsg}"
+             </div>`
+          : `<span style="color:#fca5a5;">Eve bersiap mencegat paket kunci di jalur jaringan...</span>`;
+
+        eveHtml = `
+          <div class="eve-card ${distStep >= 2 ? 'eve-win' : ''}">
+            <div class="eve-icon">😈</div>
+            <div class="eve-details">
+              <strong style="color:#f87171;">Penyerang (Eve) — ${distStep >= 2 ? 'BERHASIL MENCURI KUNCI!' : 'Mengintai Jalur...'}</strong><br>
+              ${crackedHtml}
+            </div>
+          </div>`;
+      }
+
+      const safeMsgs = [
+        '<strong>Kondisi Awal (Simetris):</strong> Kunci enkripsi dan dekripsi <strong>harus sama</strong> dan <strong>wajib dirahasiakan</strong>. Klik salah satu tombol simulasi di kanan atas.',
+        '<strong>Langkah 1 (Pembuatan Kunci):</strong> Pengirim (👨‍💻 Alice) membuat 1 kunci rahasia tunggal: <code>aes256_secret.key</code>.',
+        '<strong>Langkah 2 (Distribusi Rahasia):</strong> Kunci dikirim lewat <strong>jalur aman tertutup / tatap muka</strong>. Penyerang (🕵️ Eve) gagal mendapatkan kunci tersebut.',
+        '<strong>Selesai (Aman):</strong> Alice dan Bob kini memegang <strong>1 kunci rahasia yang identik</strong> untuk mengenkripsi & mendekripsi pesan.'
+      ];
+
+      const leakMsgs = [
+        '<strong>Simulasi Kebocoran Kunci:</strong> Apa jadinya jika kunci simetris dikirim lewat chat/email biasa yang disadap penyerang?',
+        '<strong>Langkah 1:</strong> Pengirim (👨‍💻 Alice) membuat kunci tunggal <code>aes256_secret.key</code>.',
+        '<strong>BAHAYA! Langkah 2 (Kunci Dicuri):</strong> Karena kunci simetris dipakai untuk dekripsi juga, begitu <strong>Eve mencuri kunci ini</strong> di tengah jalan, kerahasiaan langsung runtuh!',
+        '<strong>Dampak Fatal (Langkah 3):</strong> Meskipun Bob menerima kunci, <strong>Penyerang (Eve) juga memegang salinan kunci yang sama</strong> dan langsung membaca pesan: <em>"' + secretMsg + '"</em>!'
+      ];
+
+      const statusText = isSymLeak ? leakMsgs[distStep] : safeMsgs[distStep];
+      const statusCls = isSymLeak && distStep >= 2 ? 'dist-status danger-status' : 'dist-status';
+
+      el.innerHTML = `
+        <div class="dist-header">
+          <div class="dist-title">📡 Bagian 1: Distribusi & Keamanan Kunci Simetris (1 Kunci Rahasia Sama)</div>
+          <div class="dist-controls">
+            <button class="action-pill-btn safe-btn" onclick="startDistScenario('safe')">▶ Distribusi Aman (Rahasia)</button>
+            <button class="action-pill-btn danger-btn" onclick="startDistScenario('leak')">⚠️ Jika Penyerang Dapat Kunci!</button>
+            <button class="mini-btn" onclick="resetDistAnim()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="dist-grid">
+          <div class="human-card ${distStep === 1 ? 'highlight' : ''}">
+            <div>
+              <div class="human-avatar">👨‍💻</div>
+              <div class="human-role">Pengirim (Alice)</div>
+              <div class="human-sub">Mengunci Pesan (Enkripsi)</div>
+            </div>
+            <div class="vault-box">
+              <span class="vault-title">Brankas Rahasia Alice</span>
+              ${aliceItems}
+            </div>
+          </div>
+
+          <div class="channel-track">
+            ${channelTitle}
+            <div class="key-packet-track">
+              <span class="moving-key-pill k-sym" style="${pillStyle}">🔑 aes256_secret.key</span>
+            </div>
+            ${eveHtml}
+          </div>
+
+          <div class="human-card ${distStep === 3 ? (isSymLeak ? 'compromised' : 'highlight') : ''}">
+            <div>
+              <div class="human-avatar">👩‍💻</div>
+              <div class="human-role">Penerima (Bob)</div>
+              <div class="human-sub">Membuka Pesan (Dekripsi)</div>
+            </div>
+            <div class="vault-box">
+              <span class="vault-title">Brankas Rahasia Bob</span>
+              ${bobItems}
+            </div>
+          </div>
+        </div>
+        <div class="${statusCls}">${statusText}</div>
+      `;
+    } else {
+      const aliceItems = distStep >= 3
+        ? `<span class="vault-item k-pub">🔓 public_key.pem (Milik Bob)</span>
+           <span style="font-size:0.68rem; color:#93c5fd;">Dipakai untuk MENGUNCI pesan ke Bob</span>`
+        : `<span style="font-size:0.75rem; color:#64748b;">Menunggu Public Key Bob...</span>`;
+
+      const bobItems = distStep >= 1
+        ? `<span class="vault-item k-pub">🔓 public_key.pem (Dibagikan)</span>
+           <span class="vault-item k-priv">🗝️ private_key.pem (HANYA BOB!)</span>`
+        : `<span style="font-size:0.75rem; color:#64748b;">Belum membuat Keypair</span>`;
+
+      let pillStyle = 'opacity:0; right: 10px;';
+      if (distStep === 1) {
+        pillStyle = 'opacity:1; right: 10px;';
+      } else if (distStep === 2) {
+        pillStyle = 'opacity:1; right: calc(50% - 70px);';
+      } else if (distStep === 3) {
+        pillStyle = 'opacity:1; right: calc(100% - 165px);';
+      }
+
+      let eveHtml = '';
+      if (!isAsymAttackerTest) {
+        eveHtml = `
+          <div class="eve-card ${distStep >= 2 ? 'eve-fail' : ''}">
+            <div class="eve-icon">🕵️</div>
+            <div class="eve-details">
+              <strong style="color:#6ee7b7;">Penyerang (Eve) — Boleh Tahu Public Key!</strong><br>
+              <span style="color:#cbd5e1;">${distStep >= 2
+                ? 'Eve ikut melihat <code>public_key.pem</code> di internet, <strong>tapi itu tidak berbahaya</strong> karena Public Key hanya bisa mengunci pesan, tidak bisa membuka!'
+                : 'Public Key bebas disebarkan ke siapa saja melalui internet publik.'}</span>
+            </div>
+          </div>`;
+      } else {
+        const testDetail = distStep >= 2
+          ? `<div style="margin-top:5px; background:#064e3b; border:1px solid #34d399; color:#ecfdf5; padding:5px 8px; border-radius:6px; font-size:0.74rem;">
+               ✅ Eve memegang <code>public_key.pem</code> milik Bob.<br>
+               ❌ Eve mencoba mendekripsi ciphertext Alice: <strong>GAGAL TOTAL!</strong> Butuh <code>private_key.pem</code> yang hanya ada di brankas Bob!
+             </div>`
+          : `<span style="color:#93c5fd;">Eve menyalin <code>public_key.pem</code> dari jaringan publik...</span>`;
+
+        eveHtml = `
+          <div class="eve-card ${distStep >= 2 ? 'eve-fail' : ''}">
+            <div class="eve-icon">🕵️</div>
+            <div class="eve-details">
+              <strong style="color:#34d399;">Uji Coba Penyerang (Eve) Pakai Public Key</strong><br>
+              ${testDetail}
+            </div>
+          </div>`;
+      }
+
+      const normalAsymMsgs = [
+        '<strong>Kondisi Awal (Asimetris):</strong> Penerima membuat 2 kunci berbeda: <strong>Public Key</strong> (boleh disebar) dan <strong>Private Key</strong> (hanya dimiliki penerima).',
+        '<strong>Langkah 1 (Buat Pasangan Kunci):</strong> Penerima (👩‍💻 Bob) men-generate <code>public_key.pem</code> & <code>private_key.pem</code>. Kunci privat dikunci rapat di brankas Bob.',
+        '<strong>Langkah 2 (Sebar Public Key):</strong> Bob membagikan <code>public_key.pem</code> lewat <strong>Internet Publik (🌐)</strong>. Siapa pun (termasuk Alice & Eve) boleh mengetahui Public Key ini.',
+        '<strong>Selesai:</strong> Alice memakai <code>public_key.pem</code> milik Bob untuk mengirim pesan rahasia. Hanya <code>private_key.pem</code> milik Bob yang bisa membukanya!'
+      ];
+
+      const testAsymMsgs = [
+        '<strong>Uji Keamanan Asimetris:</strong> Penyerang (Eve) ikut mengambil <code>public_key.pem</code> milik Bob yang tersebar bebas di internet.',
+        '<strong>Langkah 1:</strong> Bob menyimpan <code>private_key.pem</code> secara eksklusif di perangkatnya sendiri (tidak pernah dikirim ke mana pun).',
+        '<strong>Langkah 2 (Penyerang Menyalin Public Key):</strong> Eve berhasil menyalin <code>public_key.pem</code>. Namun secara matematis, kunci publik <strong>bersifat satu arah (hanya mengunci)</strong>.',
+        '<strong>Langkah 3 (Aman Terkendali!):</strong> Saat Alice mengirim pesan terenkripsi ke Bob, Eve gagal membukanya meski punya Public Key. Hanya <strong>Bob dengan Private Key</strong> yang bisa membaca!'
+      ];
+
+      const statusText = isAsymAttackerTest ? testAsymMsgs[distStep] : normalAsymMsgs[distStep];
+      const statusCls = distStep >= 2 ? 'dist-status safe-status' : 'dist-status';
+
+      el.innerHTML = `
+        <div class="dist-header">
+          <div class="dist-title">🌐 Bagian 1: Distribusi Kunci Asimetris (Public Key Disebar, Private Key Milik Penerima)</div>
+          <div class="dist-controls">
+            <button class="action-pill-btn safe-btn" onclick="startDistScenario('safe')">▶ Sebarkan Public Key</button>
+            <button class="action-pill-btn test-btn" onclick="startDistScenario('attacker_pub')">🕵️ Uji Jika Penyerang Tahu Public Key</button>
+            <button class="mini-btn" onclick="resetDistAnim()">↺ Reset</button>
+          </div>
+        </div>
+        <div class="dist-grid">
+          <div class="human-card ${distStep === 3 ? 'highlight' : ''}">
+            <div>
+              <div class="human-avatar">👨‍💻</div>
+              <div class="human-role">Pengirim (Alice)</div>
+              <div class="human-sub">Mengunci dgn Public Key Bob</div>
+            </div>
+            <div class="vault-box">
+              <span class="vault-title">Penyimpanan Alice</span>
+              ${aliceItems}
+            </div>
+          </div>
+
+          <div class="channel-track">
+            <span class="channel-label" style="color:#60a5fa;">⬅️ Public Key Bebas Dibagikan via Internet Publik (🌐)</span>
+            <div class="key-packet-track">
+              <span class="moving-key-pill k-pub" style="${pillStyle}">🔓 public_key.pem</span>
+            </div>
+            ${eveHtml}
+          </div>
+
+          <div class="human-card ${distStep === 1 ? 'highlight' : ''}" style="border-color:#10b98188;">
+            <div>
+              <div class="human-avatar">👩‍💻</div>
+              <div class="human-role">Penerima (Bob)</div>
+              <div class="human-sub">Pemilik Tunggal Private Key</div>
+            </div>
+            <div class="vault-box">
+              <span class="vault-title">Brankas Eksklusif Bob</span>
+              ${bobItems}
+            </div>
+          </div>
+        </div>
+        <div class="${statusCls}">${statusText}</div>
+      `;
+    }
+  }
+
+  function renderKeyFiles() {
+    const container = document.getElementById('keyfileSection');
+    if (mode === 'sym') {
+      container.innerHTML = `
+        <div class="keyfile-top">
+          <h3>📂 Bagian 2: Inspektor Isi File Kunci Simetris (256-bit / 32 Byte)</h3>
+          <button class="mini-btn" style="border-color:#f59e0b; color:#fbbf24;" onclick="regenerateKeys()">🔄 Generate Kunci Baru</button>
+        </div>
+        <div class="keyfile-grid">
+          <div class="file-card sym-card">
+            <div class="file-header">
+              <span class="file-name" style="color:#fbbf24;">🔑 aes256_secret.key — Kunci Enkripsi = Kunci Dekripsi (Wajib Rahasia!)</span>
+              <div class="file-actions">
+                <button class="mini-btn" onclick="copyText('symKeyContent', this)">📋 Salin</button>
+              </div>
+            </div>
+            <pre class="file-body" id="symKeyContent">FORMAT HEXADECIMAL (64 karakter = 256 bit):
+${currentKeys.symHex}
+
+FORMAT BASE64 (44 karakter):
+${currentKeys.symB64}</pre>
+            <div class="file-footer" style="color:#fcd34d;">
+              ⚠️ <strong>Aturan Emas Simetris:</strong> Pengirim & Penerima harus memakai file kunci yang persis sama. Jangan pernah kirim file ini lewat jaringan terbuka!
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="keyfile-top">
+          <h3>📂 Bagian 2: Inspektor Isi Pasangan File Kunci Asimetris (Format PEM)</h3>
+          <button class="mini-btn" style="border-color:#38bdf8; color:#38bdf8;" onclick="regenerateKeys()">🔄 Generate Kunci Baru</button>
+        </div>
+        <div class="keyfile-grid two-cols">
+          <div class="file-card pub-card">
+            <div class="file-header">
+              <span class="file-name" style="color:#60a5fa;">🔓 public_key.pem (Boleh Dibagikan ke Siapa Saja)</span>
+              <div class="file-actions">
+                <button class="mini-btn" onclick="copyText('pubPemContent', this)">📋 Salin</button>
+              </div>
+            </div>
+            <pre class="file-body" id="pubPemContent">${currentKeys.pubPem}</pre>
+            <div class="file-footer" style="color:#93c5fd;">
+              🌐 <strong>Kunci Publik:</strong> Digunakan Pengirim untuk mengunci pesan ke Penerima. Penyerang pun boleh tahu kunci ini.
+            </div>
+          </div>
+
+          <div class="file-card priv-card">
+            <div class="file-header">
+              <span class="file-name" style="color:#f87171;">🗝️ private_key.pem (Hanya Dimiliki Penerima!)</span>
+              <div class="file-actions">
+                <button class="mini-btn" id="toggleBlurBtn" onclick="toggleBlurPrivate()">${blurPrivate ? '👁️ Tampilkan' : '🙈 Sembunyikan'}</button>
+                <button class="mini-btn" onclick="copyText('privPemContent', this)">📋 Salin</button>
+              </div>
+            </div>
+            <pre class="file-body ${blurPrivate ? 'blurred' : ''}" id="privPemContent">${currentKeys.privPem}</pre>
+            <div class="file-footer" style="color:#fca5a5;">
+              🚫 <strong>Kunci Privat:</strong> Satu-satunya kunci yang bisa membuka (dekripsi) pesan. Wajib disimpan sendiri oleh Penerima.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  const configs = {
+    sym: {
+      heading: 'Enkripsi Simetris (Contoh: AES-256)',
+      desc: 'Pengirim (👨‍💻) dan penerima (👩‍💻) memakai <strong>1 kunci rahasia yang sama</strong> untuk mengunci dan membuka pesan.',
+      legend: `<span class="badge-key k-sym">🔑 Shared Secret Key (aes256_secret.key)</span>`,
+      encTitle: 'Enkripsi AES-256',
+      decTitle: 'Dekripsi AES-256',
+      encBadge: { text: '🔑 aes256_secret.key', cls: 'k-sym' },
+      decBadge: { text: '🔑 aes256_secret.key', cls: 'k-sym' },
+      pills: ['1. Plaintext', '2. Enkripsi AES', '3. Kirim Ciphertext', '4. Dekripsi AES', '5. Pesan Diterima'],
+      steps: [
+        '<strong>Tahap 1 (Persiapan):</strong> Pengirim (👨‍💻) menyiapkan <em>plaintext</em>. Kedua pihak sudah memiliki file <code>aes256_secret.key</code> dari tahap distribusi kunci.',
+        '<strong>Tahap 2 (Enkripsi):</strong> <em>Plaintext</em> diproses oleh mesin AES-256 menggunakan <strong>aes256_secret.key</strong> hingga berubah menjadi deretan byte acak.',
+        '<strong>Tahap 3 (Transmisi):</strong> <em>Ciphertext</em> melintasi jaringan publik. Penyadap (🕵️) hanya melihat karakter acak yang tidak bermakna.',
+        '<strong>Tahap 4 (Dekripsi):</strong> Penerima (👩‍💻) memasukkan <strong>aes256_secret.key yang identik</strong> ke mesin dekripsi untuk membalikkan sandi.',
+        '<strong>Tahap 5 (Selesai):</strong> <em>Plaintext</em> kembali terbaca utuh oleh Penerima. Komputasi AES sangat cepat karena operasi matematisnya ringan.'
+      ],
+      note: '<strong>Karakteristik Utama Simetris (AES-256):</strong> Menggunakan satu kunci tunggal untuk enkripsi dan dekripsi sehingga prosesnya sangat cepat dan efisien untuk data berukuran besar, dengan syarat kunci rahasia harus didistribusikan secara aman terlebih dahulu.'
+    },
+    asym: {
+      heading: 'Enkripsi Asimetris (Contoh: RSA-2048)',
+      desc: 'Menggunakan sepasang kunci berbeda yang terhubung secara matematis: <strong>Public Key</strong> untuk mengunci dan <strong>Private Key</strong> untuk membuka.',
+      legend: `
+        <span class="badge-key k-pub">🔓 public_key.pem (Publik)</span>
+        <span class="badge-key k-priv">🗝️ private_key.pem (Rahasia)</span>
+      `,
+      encTitle: 'Enkripsi RSA',
+      decTitle: 'Dekripsi RSA',
+      encBadge: { text: '🔓 public_key.pem', cls: 'k-pub' },
+      decBadge: { text: '🗝️ private_key.pem', cls: 'k-priv' },
+      pills: ['1. Plaintext', '2. Kunci dgn Public Key', '3. Kirim Ciphertext', '4. Buka dgn Private Key', '5. Pesan Diterima'],
+      steps: [
+        '<strong>Tahap 1 (Persiapan):</strong> Pengirim (👨‍💻) menyiapkan <em>plaintext</em> dan menggunakan <code>public_key.pem</code> milik Penerima yang diperoleh dari jaringan publik.',
+        '<strong>Tahap 2 (Enkripsi Publik):</strong> Pesan dikunci memakai <strong>public_key.pem</strong>. Sekali terkunci, bahkan Pengirim sendiri tidak dapat membukanya kembali.',
+        '<strong>Tahap 3 (Transmisi):</strong> <em>Ciphertext</em> dikirim lewat internet. Penyadap (🕵️) yang memiliki <em>Public Key</em> sekalipun tetap gagal mendekripsi pesan ini.',
+        '<strong>Tahap 4 (Dekripsi Privat):</strong> Penerima (👩‍💻) menggunakan <strong>private_key.pem</strong> dari brankas pribadinya untuk membuka gembok matematis RSA.',
+        '<strong>Tahap 5 (Selesai):</strong> <em>Plaintext</em> berhasil dipulihkan secara utuh tanpa perlu mengirim kunci rahasia melewati jaringan.'
+      ],
+      note: '<strong>Karakteristik Utama Asimetris (RSA-2048):</strong> Memisahkan kunci enkripsi (<em>Public Key</em>) dan kunci dekripsi (<em>Private Key</em>) sehingga distribusi kunci dapat dilakukan secara terbuka tanpa mengorbankan kerahasiaan pesan.'
+    }
+  };
+
+  function generateVisualCipher(text, currentMode) {
+    if (!text) return '(kosong)';
+    const keyFingerprint = currentMode === 'sym' ? currentKeys.symHex.slice(0, 12) : currentKeys.pubPem.slice(28, 40);
+    const salt = (currentMode === 'sym' ? 'AES256::' : 'RSA2048::') + keyFingerprint + '::';
+    let hash = 0;
+    const raw = salt + text;
+    for (let i = 0; i < raw.length; i++) {
+      hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+      hash |= 0;
+    }
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let out = '';
+    let seed = Math.abs(hash) + text.length * 137 + keySalt * 31;
+    for (let i = 0; i < 26; i++) {
+      seed = (seed * 9301 + 49297) % 233280;
+      out += chars[seed % chars.length];
+    }
+    return out + '==';
+  }
+
+  function updateLiveText() {
+    const val = document.getElementById('msgInput').value || 'Pesan kosong';
+    document.getElementById('boxPlainSrc').textContent = val;
+    document.getElementById('boxCipher').textContent = generateVisualCipher(val, mode);
+    document.getElementById('boxPlainDst').textContent = step >= 4 ? val : '🔒 Terkunci...';
+
+    const isSymLeak = mode === 'sym' && distScenario === 'leak' && distStep >= 2;
+    const netNode = document.getElementById('node2');
+    const alertBox = document.getElementById('hackerAlertBox');
+
+    if (netNode && alertBox) {
+      netNode.classList.toggle('breached', isSymLeak);
+      alertBox.classList.toggle('breached-alert', isSymLeak);
+      if (isSymLeak) {
+        alertBox.innerHTML = `🚨 KUNCI BOCOR! Penyerang mendekripsi ciphertext menjadi: "${val}"`;
+      } else if (mode === 'asym') {
+        alertBox.innerHTML = `🕵️ Penyerang tahu Public Key, tapi GAGAL membuka Ciphertext tanpa Private Key Bob!`;
+      } else {
+        alertBox.innerHTML = `🕵️ Kunci aman! Penyadap hanya melihat data acak & tidak bisa membacanya.`;
+      }
+    }
+
+    if (document.getElementById('distStage').innerHTML !== '') {
+      renderDistStage();
+    }
+  }
+
+  function setMode(newMode) {
+    stopPlay();
+    stopDistAnim();
+    mode = newMode;
+    step = 0;
+    distStep = 0;
+    distScenario = 'safe';
+
+    document.getElementById('btnSym').classList.toggle('active', mode === 'sym');
+    document.getElementById('btnAsym').classList.toggle('active', mode === 'asym');
+
+    const cfg = configs[mode];
+    document.getElementById('modeHeading').textContent = cfg.heading;
+    document.getElementById('modeDesc').innerHTML = cfg.desc;
+    document.getElementById('keyLegend').innerHTML = cfg.legend;
+    document.getElementById('encTitle').textContent = cfg.encTitle;
+    document.getElementById('decTitle').textContent = cfg.decTitle;
+
+    const encB = document.getElementById('encKeyBadge');
+    encB.textContent = cfg.encBadge.text;
+    encB.className = 'injected-key ' + cfg.encBadge.cls;
+
+    const decB = document.getElementById('decKeyBadge');
+    decB.textContent = cfg.decBadge.text;
+    decB.className = 'injected-key ' + cfg.decBadge.cls;
+
+    document.getElementById('techNote').innerHTML = cfg.note;
+
+    renderDistStage();
+    renderKeyFiles();
+    render();
+  }
+
+  function render() {
+    const cfg = configs[mode];
+    updateLiveText();
+
+    for (let i = 0; i < 5; i++) {
+      const node = document.getElementById('node' + i);
+      node.classList.toggle('active', i === step);
+      node.classList.toggle('done', i < step);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const conn = document.getElementById('conn' + i);
+      conn.classList.toggle('flowing', i === step - 1);
+    }
+
+    document.getElementById('narrativeText').innerHTML = cfg.steps[step];
+    document.getElementById('stepCounter').textContent = `Tahap ${step + 1} / 5`;
+
+    document.getElementById('stepPills').innerHTML = cfg.pills
+      .map((label, idx) => `<div class="pill ${idx === step ? 'current' : ''}" onclick="jumpTo(${idx})">${label}</div>`)
+      .join('');
+  }
+
+  function jumpTo(idx) {
+    stopPlay();
+    step = idx;
+    render();
+  }
+
+  function nextStep() {
+    if (step < 4) {
+      step++;
+      render();
+    } else {
+      stopPlay();
+    }
+  }
+
+  function prevStep() {
+    stopPlay();
+    if (step > 0) {
+      step--;
+      render();
+    }
+  }
+
+  function togglePlay() {
+    if (timer) {
+      stopPlay();
+    } else {
+      if (step >= 4) step = 0;
+      render();
+      document.getElementById('playBtn').textContent = '⏸ Jeda';
+      timer = setInterval(() => {
+        if (step < 4) {
+          step++;
+          render();
+        } else {
+          stopPlay();
+        }
+      }, 2400);
+    }
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    document.getElementById('playBtn').textContent = '▶ Putar Otomatis';
+  }
+
+  function resetSim() {
+    stopPlay();
+    step = 0;
+    render();
+  }
+
+  regenerateKeys();
+  setMode('sym');
+</script>
+
+</body>
+</html>

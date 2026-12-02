@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Kriptografi: Data at Rest, Data in Transit & Ransomware</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-dark: #0b1120;
+    --surface-hover: #334155;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #38bdf8;
+    --indigo: #818cf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 75%);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+    line-height: 1.5;
+  }
+
+  code, pre, .mono {
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  main { max-width: 1220px; margin: 0 auto; }
+
+  /* Header & Navigation */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.7vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 4px 14px #3b82f655;
+  }
+  .tab-btn.active.danger-tab {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+    box-shadow: 0 4px 14px #ef444455;
+  }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Shared Cards & Buttons */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 16px 36px #00000033;
+  }
+
+  .card h2 {
+    margin: 0 0 6px;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card p.desc {
+    margin: 0 0 16px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .btn {
+    border: 1px solid #475569;
+    background: var(--surface-dark);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--surface-hover); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn.success { background: var(--green); border-color: var(--green); color: #052e16; font-weight: 700; }
+  .btn.success:hover { filter: brightness(1.08); }
+  .btn.danger { background: #dc2626; border-color: #ef4444; color: #fff; font-weight: 700; }
+  .btn.danger:hover { filter: brightness(1.1); }
+
+  /* Terminal / Attacker Monitor Window */
+  .term-window {
+    background: #060a13;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px #00000066;
+  }
+  .term-bar {
+    background: #0f172a;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--muted);
+    border-bottom: 1px solid #1e293b;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #10b981; }
+  .term-body {
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    min-height: 210px;
+    max-height: 310px;
+    overflow-y: auto;
+  }
+
+  /* Verdict Banners */
+  .verdict-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .verdict-safe { background: #064e3b55; border: 1px solid #10b981; color: #a7f3d0; }
+  .verdict-leak { background: #7f1d1d66; border: 1px solid #ef4444; color: #fecaca; }
+  .verdict-ok { background: #1e3a8a55; border: 1px solid #3b82f6; color: #bfdbfe; }
+
+  /* ================= TAB 1: DATA AT REST ================= */
+  table.db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface-dark);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  table.db-table th, table.db-table td {
+    border: 1px solid #334155;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  table.db-table th { background: #0f172a; color: var(--cyan); font-weight: 700; }
+  .enc-cell { color: #fbbf24; word-break: break-all; }
+  .plain-cell { color: #34d399; }
+
+  .kms-vault {
+    margin-top: 14px;
+    background: var(--surface-dark);
+    border: 1px dashed #10b98188;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ================= TAB 2: DATA IN TRANSIT ================= */
+  .browser-frame {
+    background: var(--surface-dark);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .browser-bar {
+    background: #0f172a;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #1e293b;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+  .proto-pill {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+  .proto-https { background: #065f46; color: #6ee7b7; }
+  .proto-http { background: #991b1b; color: #fca5a5; }
+
+  .login-body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 5px; }
+  .field-group label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .field-group input {
+    background: #060a13;
+    border: 1px solid #475569;
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    outline: none;
+  }
+  .field-group input:focus { border-color: var(--cyan); }
+
+  .wire-box {
+    margin-top: 14px;
+    background: var(--surface-dark);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .wire-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .wire-track {
+    height: 4px;
+    background: #334155;
+    border-radius: 4px;
+    margin: 12px 0 8px;
+    position: relative;
+  }
+  .wire-dot {
+    position: absolute;
+    top: -6px;
+    left: 0%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+    transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ================= TAB 3: REALISTIC RANSOMWARE KILL-CHAIN ================= */
+  .rw-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .kc-timeline {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 960px) { .kc-timeline { grid-template-columns: repeat(2, 1fr); } }
+
+  .kc-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .kc-step:hover { border-color: #64748b; color: var(--text); }
+  .kc-step.active {
+    background: #7f1d1d55;
+    border-color: #ef4444;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 16px #ef444433;
+  }
+  .kc-step.done {
+    border-color: #f59e0b66;
+    color: #fde68a;
+  }
+
+  /* Victim Windows 11 Workstation */
+  .victim-os {
+    background: linear-gradient(145deg, #0f172a 0%, #172554 100%);
+    border: 2px solid #334155;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.4s ease;
+    box-shadow: 0 16px 36px #00000044;
+  }
+  .victim-os.compromised {
+    background: linear-gradient(145deg, #1f070a 0%, #450a0a 100%);
+    border-color: #ef4444;
+    box-shadow: 0 0 30px #ef444433;
+  }
+  .victim-os.recovered {
+    background: linear-gradient(145deg, #06281e 0%, #064e3b 100%);
+    border-color: #10b981;
+  }
+
+  .os-bar {
+    background: #0b1120dd;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    border-bottom: 1px solid #334155;
+  }
+
+  .explorer-box {
+    margin: 14px;
+    background: #0b1120ee;
+    border: 1px solid #475569;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .explorer-bar {
+    background: #1e293b;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    display: flex;
+    justify-content: space-between;
+    color: #e2e8f0;
+  }
+
+  .progress-wrap {
+    padding: 8px 12px;
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+    display: none;
+  }
+  .progress-wrap.visible { display: block; }
+  .progress-bar-bg {
+    height: 7px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 5px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    transition: width 0.5s ease;
+  }
+
+  .file-item {
+    display: grid;
+    grid-template-columns: 1.7fr 0.6fr 1.2fr;
+    padding: 9px 12px;
+    border-bottom: 1px solid #1e293b;
+    font-size: 0.8rem;
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .file-item:hover { background: #1e293b88; }
+  .file-item.selected { background: #1e293b; border-left: 3px solid var(--cyan); }
+  .file-item.locked { background: #450a0a55; color: #fca5a5; }
+  .file-item.locked.selected { border-left-color: #ef4444; }
+
+  .hex-box {
+    margin: 0 14px 14px;
+    background: #060a13;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .ransom-banner {
+    margin: 0 14px 14px;
+    background: #1a0508;
+    border: 2px solid #ef4444;
+    border-radius: 12px;
+    padding: 14px;
+    color: #fecaca;
+    font-size: 0.82rem;
+    box-shadow: 0 0 24px #ef444444;
+  }
+  .ransom-banner h3 {
+    margin: 0 0 6px;
+    color: #f87171;
+    font-size: 0.96rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Hybrid Key Vault Grid */
+  .vault-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .vault-grid { grid-template-columns: 1fr; } }
+
+  .vault-card {
+    background: var(--surface-dark);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.76rem;
+  }
+  .vault-card .v-title {
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .vault-card .v-val {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  .narrative-panel {
+    margin-top: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  /* Custom Modal Dialog (No alert()) */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--surface);
+    border: 2px solid #ef4444;
+    border-radius: 16px;
+    max-width: 460px;
+    width: 100%;
+    padding: 22px;
+    box-shadow: 0 24px 48px #00000099;
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div>
+      <h1>Lab Kriptografi: Data at Rest, Data in Transit & Ransomware</h1>
+      <p class="subtitle">Simulasi pengamanan penyimpanan database, transmisi login HTTPS/TLS, serta analisis Kill-Chain Ransomware.</p>
+    </div>
+    <nav class="tabs">
+      <button id="tabBtn1" class="tab-btn active" onclick="switchTab(1)">1. Data at Rest (Database)</button>
+      <button id="tabBtn2" class="tab-btn" onclick="switchTab(2)">2. Data in Transit (HTTPS/SSL)</button>
+      <button id="tabBtn3" class="tab-btn danger-tab" onclick="switchTab(3)">3. Ransomware Kill-Chain</button>
+    </nav>
+  </header>
+
+  <!-- ==================== TAB 1: DATA AT REST ==================== -->
+  <section id="sec1" class="view-section active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>🗄️ Server Database Produksi (<code>users_db</code>)</h2>
+        <p class="desc">Data nasabah tersimpan di storage server (<em>Data at Rest</em>). Bandingkan ketahanan data saat terenkripsi AES-256 vs tanpa enkripsi.</p>
+        <div class="btn-row">
+          <button class="btn success" id="btnRestEnc" onclick="toggleRestMode(true)">🔒 AES-256 Aktif (Aman)</button>
+          <button class="btn" id="btnRestPlain" onclick="toggleRestMode(false)">⚠️ Tanpa Enkripsi (Plaintext)</button>
+        </div>
+
+        <table class="db-table" id="dbTable"></table>
+
+        <div class="kms-vault">
+          <div>
+            <strong style="color:#34d399; font-size:0.85rem;">🔐 Key Management Service (KMS Terpisah)</strong><br>
+            <span class="mono" style="color:#94a3b8; font-size:0.76rem;">Master Key: AES256-GCM::9F84C2E1...77A0</span>
+          </div>
+          <button class="btn primary" onclick="legitAccessDB()">✅ Akses Aplikasi Resmi</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>💻 Monitor Terminal Attacker (<code>root@kali-ops:~#</code>)</h2>
+        <p class="desc">Attacker mencuri salinan file database (<code>users_db.sql</code>) langsung dari disk server dan mencoba membacanya.</p>
+        <div class="btn-row">
+          <button class="btn danger" onclick="runRestAttack()">💀 Curi & Dump Database</button>
+          <button class="btn" onclick="clearRestTerm()">🧹 Bersihkan Terminal</button>
+        </div>
+
+        <div class="term-window">
+          <div class="term-bar">
+            <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+            <span>attacker@exfil-node — bash</span>
+          </div>
+          <div class="term-body" id="restTermBody">
+            <div style="color:#64748b;"># Menunggu perintah ekstraksi file storage dari target 10.24.8.15...</div>
+          </div>
+        </div>
+        <div id="restVerdict"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: DATA IN TRANSIT ==================== -->
+  <section id="sec2" class="view-section">
+    <div class="grid-2">
+      <div class="card">
+        <h2>🌐 Browser Pengguna (Portal Login Website)</h2>
+        <p class="desc">Ubah username/password di bawah, pilih protokol jaringan, lalu klik <strong>Login & Kirim Data</strong>.</p>
+        <div class="btn-row">
+          <button class="btn success" id="btnHttps" onclick="setTlsMode(true)">🔒 HTTPS (SSL/TLS 1.3 Aktif)</button>
+          <button class="btn" id="btnHttp" onclick="setTlsMode(false)">🔓 HTTP Biasa (Tanpa SSL)</button>
+        </div>
+
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <span class="proto-pill proto-https" id="urlLock">🔒 https://</span>
+            <span>portal.akademik-digital.ac.id/login</span>
+          </div>
+          <div class="login-body">
+            <div class="field-group">
+              <label for="loginUser">Username / Email Mahasiswa</label>
+              <input type="text" id="loginUser" value="alice@mahasiswa.ac.id">
+            </div>
+            <div class="field-group">
+              <label for="loginPass">Password Akun</label>
+              <input type="text" id="loginPass" value="KampusSiber#2026">
+            </div>
+            <button class="btn primary" onclick="sendLoginPacket()">🚀 Login & Kirim Paket Data</button>
+          </div>
+        </div>
+
+        <div class="wire-box">
+          <div class="wire-labels">
+            <span>💻 Browser Korban</span>
+            <span style="color:#f87171;">🕵️ Hacker Packet Sniffer</span>
+            <span>🖥️ Web Server</span>
+          </div>
+          <div class="wire-track"><div class="wire-dot" id="wirePkt"></div></div>
+          <div id="wireStatus" style="font-size:0.8rem; color:var(--muted); text-align:center;">Menunggu transmisi paket login...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📡 Monitor Packet Sniffer Attacker (Wireshark)</h2>
+        <p class="desc">Attacker menyadap lalu lintas jaringan Wi-Fi publik antara browser korban dan server tujuan.</p>
+        <div class="term-window">
+          <div class="term-bar">
+            <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+            <span>wlan0mon — Live Packet Capture (TCP 80/443)</span>
+          </div>
+          <div class="term-body" id="transitTermBody">
+            <div style="color:#64748b;">Listening on interface wlan0mon... Menunggu paket kredensial melintas...</div>
+          </div>
+        </div>
+        <div id="transitVerdict"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: REALISTIC RANSOMWARE KILL-CHAIN ==================== -->
+  <section id="sec3" class="view-section">
+    <div class="rw-toolbar">
+      <div>
+        <strong style="color:#f87171; font-size:1.02rem;">⚠️ Simulasi Ransomware Kill-Chain & Hybrid Cryptographic Abuse</strong>
+        <div style="font-size:0.84rem; color:var(--muted);">Visualisasi tahap demi tahap bagaimana ransomware menggabungkan <strong>AES-256</strong> (kecepatan) dan <strong>RSA-4096</strong> (penyanderaan kunci).</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="rwPrev()">◀ Mundur</button>
+        <button class="btn danger" id="rwAutoBtn" onclick="rwToggleAuto()">▶ Putar Kill-Chain Otomatis</button>
+        <button class="btn" onclick="rwNext()">Maju ▶</button>
+        <button class="btn success" onclick="rwRecover()">🛡️ Isolasi & Pulihkan via Offline Backup</button>
+      </div>
+    </div>
+
+    <div class="kc-timeline" id="kcPills"></div>
+
+    <div class="grid-2">
+      <!-- LEFT: VICTIM WORKSTATION -->
+      <div class="victim-os" id="winDesktop">
+        <div>
+          <div class="os-bar">
+            <span>🪟 Workstation Korban: <strong>FIN-WS-04</strong> <span class="mono" style="color:var(--muted);">(192.168.10.42)</span></span>
+            <span id="hostBadge" style="color:#34d399; font-weight:700;">● STATUS: NORMAL</span>
+          </div>
+
+          <div class="explorer-box">
+            <div class="explorer-bar">
+              <span>📁 C:\Users\Keuangan\Documents\Data_Penting\</span>
+              <span id="fileCountLabel">4 item</span>
+            </div>
+            <div class="progress-wrap" id="encProgressWrap">
+              <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#fbbf24;">
+                <span id="encProgressLabel">Mengenkripsi file dengan AES-256-CTR...</span>
+                <span class="mono" id="encProgressPct">100%</span>
+              </div>
+              <div class="progress-bar-bg"><div class="progress-bar-fill" id="encProgressFill"></div></div>
+            </div>
+            <div id="victimFileList"></div>
+          </div>
+
+          <div id="ransomOverlay"></div>
+        </div>
+
+        <div class="hex-box">
+          <div style="color:var(--cyan); font-weight:700; margin-bottom:4px;">🔍 File Header & Magic Bytes Inspector (Klik file di atas):</div>
+          <div id="hexContent" style="color:#cbd5e1;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: ATTACKER C2 CONSOLE & KEY LIFECYCLE -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div class="term-window" style="flex:1;">
+          <div class="term-bar">
+            <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+            <span>operator@c2-raas-panel:~# (Server Command & Control)</span>
+          </div>
+          <div class="term-body" id="c2Console" style="min-height:220px; max-height:260px;"></div>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <h2 style="font-size:0.96rem; margin-bottom:10px;">🔑 Siklus Hidup Kunci Kriptografi (Hybrid Encryption)</h2>
+          <div class="vault-grid">
+            <div class="vault-card">
+              <div class="v-title" style="color:#fbbf24;">1. AES-256 Session Key (Lokal)</div>
+              <div class="v-val" id="aesState">Belum dibuat</div>
+            </div>
+            <div class="vault-card">
+              <div class="v-title" style="color:#60a5fa;">2. RSA-4096 Public Key (Malware)</div>
+              <div class="v-val" id="rsaPubState">Tertanam di payload</div>
+            </div>
+            <div class="vault-card">
+              <div class="v-title" style="color:#f87171;">3. Kunci Tersandera (KEY_BLOB.enc)</div>
+              <div class="v-val" id="blobState">Belum terbentuk</div>
+            </div>
+            <div class="vault-card">
+              <div class="v-title" style="color:#34d399;">4. RSA-4096 Private Key (Server C2)</div>
+              <div class="v-val" id="rsaPrivState">Hanya di server Attacker</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="narrative-panel" id="rwNarrative"></div>
+  </section>
+</main>
+
+<!-- Custom Modal Dialog (Pengganti alert()) -->
+<div class="modal-backdrop" id="customModal" onclick="closeModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:#f87171; font-size:1rem;">❌ DEKRIPSI GAGAL (ERROR 0x80090005)</strong>
+      <button class="btn" style="padding:4px 10px;" onclick="closeModal()">✕</button>
+    </div>
+    <p style="margin:0 0 16px; font-size:0.86rem; line-height:1.55; color:#e2e8f0;">
+      File <code>KEY_BLOB.enc</code> telah dienkripsi menggunakan <strong>RSA-4096 Public Key</strong> milik penyerang.<br><br>
+      Komputer korban membutuhkan <strong>RSA-4096 Private Key</strong> yang hanya disimpan di Server C2 penyerang. Tanpa kunci privat tersebut, kunci sesi AES-256 tidak dapat dipulihkan.
+    </p>
+    <div style="text-align:right;">
+      <button class="btn primary" onclick="closeModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ================= TAB NAVIGATION ================= */
+  function switchTab(num) {
+    [1, 2, 3].forEach(i => {
+      document.getElementById('sec' + i).classList.toggle('active', i === num);
+      document.getElementById('tabBtn' + i).classList.toggle('active', i === num);
+    });
+  }
+
+  /* ================= TAB 1: DATA AT REST ================= */
+  let restEncrypted = true;
+  const sampleRecords = [
+    { id: '101', nama: 'Alice', nik: '3276011408880002', saldo: 'Rp 148.500.000', encNama: 'U2FsdGVkX19x8mP2...', encNik: '9f82a4c1e09b77d2...', encSaldo: '7c41b902f3a811e0...' },
+    { id: '102', nama: 'Bob', nik: '3174055203920007', saldo: 'Rp 312.750.000', encNama: 'U2FsdGVkX1+kL0vR...', encNik: '3e10d8a7b44c91f5...', encSaldo: '1a90e5c3d22f84b9...' },
+    { id: '103', nama: 'Charlie', nik: '3201022111950004', saldo: 'Rp 89.200.000', encNama: 'U2FsdGVkX18zW7nQ...', encNik: '6b55f2e9a10c38d4...', encSaldo: '4f72c1a8e65b03d1...' }
+  ];
+
+  function renderDbTable() {
+    const tbl = document.getElementById('dbTable');
+    let html = `<tr><th>ID</th><th>Nama Nasabah</th><th>NIK (PII)</th><th>Saldo Rekening</th></tr>`;
+    sampleRecords.forEach(r => {
+      if (restEncrypted) {
+        html += `<tr><td>${r.id}</td><td class="enc-cell">${r.encNama}</td><td class="enc-cell">${r.encNik}</td><td class="enc-cell">${r.encSaldo}</td></tr>`;
+      } else {
+        html += `<tr><td>${r.id}</td><td class="plain-cell">${r.nama}</td><td class="plain-cell">${r.nik}</td><td class="plain-cell">${r.saldo}</td></tr>`;
+      }
+    });
+    tbl.innerHTML = html;
+    document.getElementById('btnRestEnc').className = restEncrypted ? 'btn success' : 'btn';
+    document.getElementById('btnRestPlain').className = !restEncrypted ? 'btn danger' : 'btn';
+  }
+
+  function toggleRestMode(enc) {
+    restEncrypted = enc;
+    renderDbTable();
+    document.getElementById('restVerdict').innerHTML = '';
+  }
+
+  function clearRestTerm() {
+    document.getElementById('restTermBody').innerHTML = '<div style="color:#64748b;"># Terminal dibersihkan. Siap menerima perintah...</div>';
+    document.getElementById('restVerdict').innerHTML = '';
+  }
+
+  function runRestAttack() {
+    const term = document.getElementById('restTermBody');
+    const verdict = document.getElementById('restVerdict');
+    term.innerHTML = `<div style="color:#38bdf8;">root@kali-ops:~# scp www-data@10.24.8.15:/var/lib/mysql/users_db.sql ./loot/</div>
+      <div style="color:#94a3b8;">users_db.sql                                  100%   42MB  18.4MB/s   00:02</div>
+      <div style="color:#38bdf8;">root@kali-ops:~# head -n 5 ./loot/users_db.sql</div>`;
+
+    setTimeout(() => {
+      if (restEncrypted) {
+        term.innerHTML += `<div style="color:#fbbf24;">INSERT INTO users_db VALUES (101, 'U2FsdGVkX19x8mP2...', '9f82a4c1e09b77d2...', '7c41b902f3a811e0...');</div>
+          <div style="color:#38bdf8;">root@kali-ops:~# openssl enc -d -aes-256-gcm -in ./loot/users_db.sql</div>
+          <div style="color:#ef4444;">ERROR: Master decryption key not found in storage dump! Decryption aborted.</div>`;
+        verdict.innerHTML = `<div class="verdict-box verdict-safe">🛡️ SERANGAN GAGAL DIBACA! File database berhasil dicuri dari disk, namun seluruh kolom sensitif berupa ciphertext acak karena kunci master disimpan terpisah di KMS.</div>`;
+      } else {
+        term.innerHTML += `<div style="color:#34d399;">INSERT INTO users_db VALUES (101, 'Alice', '3276011408880002', 'Rp 148.500.000');</div>
+          <div style="color:#34d399;">INSERT INTO users_db VALUES (102, 'Bob', '3174055203920007', 'Rp 312.750.000');</div>
+          <div style="color:#f59e0b;">[+] SUCCESS: 3 sensitive PII & financial records extracted in plaintext!</div>`;
+        verdict.innerHTML = `<div class="verdict-box verdict-leak">🚨 DATA BOCOR TOTAL! Karena database disimpan dalam bentuk plaintext, pencurian salinan storage langsung mengekspos seluruh NIK dan saldo nasabah.</div>`;
+      }
+    }, 450);
+  }
+
+  function legitAccessDB() {
+    document.getElementById('restVerdict').innerHTML = `<div class="verdict-box verdict-ok">✅ AKSES RESMI BERHASIL: Aplikasi mengautentikasi ke KMS (mTLS), mengambil kunci sesi sementara, dan mendekripsi data nasabah secara sah di memori.</div>`;
+  }
+
+  /* ================= TAB 2: DATA IN TRANSIT ================= */
+  let useHttps = true;
+  function setTlsMode(https) {
+    useHttps = https;
+    document.getElementById('btnHttps').className = useHttps ? 'btn success' : 'btn';
+    document.getElementById('btnHttp').className = !useHttps ? 'btn danger' : 'btn';
+    const badge = document.getElementById('urlLock');
+    badge.className = 'proto-pill ' + (useHttps ? 'proto-https' : 'proto-http');
+    badge.textContent = useHttps ? '🔒 https://' : '⚠️ http://';
+    document.getElementById('transitVerdict').innerHTML = '';
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function sendLoginPacket() {
+    const user = document.getElementById('loginUser').value || 'alice@mahasiswa.ac.id';
+    const pass = document.getElementById('loginPass').value || 'KampusSiber#2026';
+    const pkt = document.getElementById('wirePkt');
+    const status = document.getElementById('wireStatus');
+    const term = document.getElementById('transitTermBody');
+    const verdict = document.getElementById('transitVerdict');
+
+    pkt.style.left = '0%';
+    status.textContent = useHttps ? 'Mengirim paket melalui terowongan terenkripsi TLS 1.3...' : 'Mengirim kredensial dalam teks terbuka melalui HTTP...';
+
+    setTimeout(() => { pkt.style.left = '48%'; }, 60);
+    setTimeout(() => {
+      pkt.style.left = '94%';
+      status.textContent = 'Paket tiba di Web Server tujuan.';
+      if (useHttps) {
+        term.innerHTML = `<div style="color:#38bdf8;">[Frame #412] TCP 192.168.1.14:51822 -> 203.0.113.80:443 [TLSv1.3]</div>
+          <div style="color:#94a3b8;">Cipher Suite: TLS_AES_256_GCM_SHA384 (ECDHE-RSA) Verified</div>
+          <div style="color:#fbbf24;">Encrypted Application Data (128 bytes):</div>
+          <div style="color:#fbbf24;">17 03 03 00 7b 9a 4f 88 2c e1 09 b4 77 d2 3a 61 8e 05 c9 44 1b f0 82 3d ...</div>
+          <div style="color:#ef4444;">[Sniffer Decoder] Unable to parse HTTP POST body: Protected by ephemeral TLS session key.</div>`;
+        verdict.innerHTML = `<div class="verdict-box verdict-safe">🛡️ PENYADAPAN GAGAL! Hacker menangkap paket jaringan di Wi-Fi, namun username & password terbungkus enkripsi TLS 1.3 sehingga tidak bisa dibaca.</div>`;
+      } else {
+        term.innerHTML = `<div style="color:#f87171;">[Frame #412] TCP 192.168.1.14:51822 -> 203.0.113.80:80 [HTTP POST /login]</div>
+          <div style="color:#94a3b8;">Host: portal.akademik-digital.ac.id | Content-Type: application/x-www-form-urlencoded</div>
+          <div style="color:#34d399; font-weight:700;">Captured Payload: username=${escapeHtml(encodeURIComponent(user))}&password=${escapeHtml(encodeURIComponent(pass))}</div>
+          <div style="color:#f59e0b;">[ALERT] Cleartext credentials intercepted by Man-in-the-Middle sniffer!</div>`;
+        verdict.innerHTML = `<div class="verdict-box verdict-leak">🚨 KREDENSIAL TERCYDUK! Karena website menggunakan HTTP tanpa SSL/TLS, username (<code>${escapeHtml(user)}</code>) dan password (<code>${escapeHtml(pass)}</code>) langsung terbaca oleh hacker.</div>`;
+      }
+    }, 850);
+  }
+
+  /* ================= TAB 3: REALISTIC RANSOMWARE KILL-CHAIN ================= */
+  let rwStep = 0;
+  let rwTimer = null;
+  let selectedFileIdx = 0;
+
+  const baseFiles = [
+    { name: 'Laporan_Keuangan_Q4.xlsx', size: '2.4 MB', plainMagic: '50 4B 03 04 (PKZip / OOXML Document)', encMagic: '9E 41 7F 02 88 C3 19 D0 [AES-256-CTR High Entropy 7.99]' },
+    { name: 'Database_Gaji_Karyawan.sql', size: '18.7 MB', plainMagic: '2D 2D 20 4D 79 53 51 4C (-- MySQL Dump UTF-8)', encMagic: '3B A7 10 F4 62 E9 55 8C [AES-256-CTR High Entropy 7.99]' },
+    { name: 'Kontrak_Vendor_2026.pdf', size: '4.1 MB', plainMagic: '25 50 44 46 2D 31 2E 37 (%PDF-1.7 Header)', encMagic: '71 D8 24 9A 0F 6E B3 47 [AES-256-CTR High Entropy 7.99]' },
+    { name: 'Backup_Kunci_Server.kdbx', size: '640 KB', plainMagic: '03 D9 A2 9A 67 FB 4B B5 (KeePass Vault)', encMagic: 'C4 19 8E 52 D1 70 3A 9F [AES-256-CTR High Entropy 7.99]' }
+  ];
+
+  const kcStages = [
+    {
+      pill: '1. Initial Access',
+      status: '● STATUS: NORMAL',
+      stateClass: '',
+      locked: false,
+      progress: 0,
+      note: false,
+      aes: 'Belum dibuat',
+      pub: 'Siap di dalam binary dropper',
+      blob: 'Belum terbentuk',
+      priv: 'Tersimpan di server C2 Attacker',
+      c2Log: `<div style="color:#94a3b8;">[21:04:11] Menunggu beacon dari target workstation...</div>
+              <div style="color:#38bdf8;">[21:04:15] Korban membuka lampiran phishing: Invoice_Revisi_2026.pdf.lnk</div>
+              <div style="color:#f59e0b;">[21:04:16] PowerShell dropper mengeksekusi payload di memori FIN-WS-04...</div>`,
+      narrative: '<strong>Tahap 1 — Infeksi Awal (Initial Access):</strong> Pengguna membuka lampiran email phishing yang menjalankan skrip dropper secara diam-diam di latar belakang. Pada fase ini dokumen masih utuh dan belum terkunci.'
+    },
+    {
+      pill: '2. C2 & Anti-Recovery',
+      status: '⚠️ STATUS: PROSES BERBAHAYA AKTIF',
+      stateClass: '',
+      locked: false,
+      progress: 0,
+      note: false,
+      aes: 'Menginisialisasi CSPRNG lokal...',
+      pub: 'RSA-4096 Public Key diverifikasi',
+      blob: 'Menunggu kunci sesi AES',
+      priv: 'Tersimpan di server C2 Attacker',
+      c2Log: `<div style="color:#34d399;">[+] NEW BOT REGISTERED: FIN-WS-04 | OS: Win11 Pro | IP: 192.168.10.42</div>
+              <div style="color:#f59e0b;">[CMD -> BOT] vssadmin.exe delete shadows /all /quiet</div>
+              <div style="color:#f59e0b;">[CMD -> BOT] bcdedit /set {default} recoveryenabled No</div>
+              <div style="color:#ef4444;">[!] Volume Shadow Copy (System Restore) lokal berhasil dihapus!</div>`,
+      narrative: '<strong>Tahap 2 — Koneksi C2 & Penghapusan Backup Lokal:</strong> Malware melapor ke Server C2 (<em>Command & Control</em>) dan menghapus <em>Volume Shadow Copies</em> Windows agar korban tidak dapat memulihkan file melalui fitur <em>Previous Versions</em>.'
+    },
+    {
+      pill: '3. Data Exfiltration',
+      status: '⚠️ STATUS: EKSFILTRASI DATA',
+      stateClass: '',
+      locked: false,
+      progress: 0,
+      note: false,
+      aes: 'Siap untuk tahap enkripsi',
+      pub: 'RSA-4096 Public Key siap',
+      blob: 'Menunggu kunci sesi AES',
+      priv: 'Tersimpan di server C2 Attacker',
+      c2Log: `<div style="color:#38bdf8;">[EXFIL] Mengunggah arsip sensitif ke storage C2 (Double Extortion)...</div>
+              <div style="color:#fbbf24;"> -> Laporan_Keuangan_Q4.xlsx [100% Uploaded]</div>
+              <div style="color:#fbbf24;"> -> Database_Gaji_Karyawan.sql [100% Uploaded]</div>
+              <div style="color:#34d399;">[+] 25.8 MB data rahasia dicuri sebelum penguncian dimulai.</div>`,
+      narrative: '<strong>Tahap 3 — Eksfiltrasi Data (Double Extortion):</strong> Sebelum mengunci file, operator ransomware modern mencuri salinan data penting ke server mereka sebagai ancaman pemerasan ganda (membocorkan data ke publik jika tebusan tidak dibayar).'
+    },
+    {
+      pill: '4. AES-256 Encryption',
+      status: '🚨 STATUS: ENKRIPSI MASSAL AKTIF',
+      stateClass: 'compromised',
+      locked: true,
+      progress: 100,
+      note: false,
+      aes: 'AKTIF: 7A9F2E1C...88B4 (256-bit)',
+      pub: 'RSA-4096 Public Key siap membungkus',
+      blob: 'Sedang diproses...',
+      priv: 'Tersimpan di server C2 Attacker',
+      c2Log: `<div style="color:#ef4444;">[CRYPTO] Generating ephemeral AES-256-CTR key per host...</div>
+              <div style="color:#fbbf24;">[LOCKED] Laporan_Keuangan_Q4.xlsx -> .locked (Entropy: 7.998)</div>
+              <div style="color:#fbbf24;">[LOCKED] Database_Gaji_Karyawan.sql -> .locked (Entropy: 7.999)</div>
+              <div style="color:#fbbf24;">[LOCKED] Kontrak_Vendor_2026.pdf -> .locked | Backup_Kunci_Server.kdbx -> .locked</div>`,
+      narrative: '<strong>Tahap 4 — Enkripsi Massal dengan AES-256:</strong> Malware menggunakan kriptografi <strong>simetris (AES-256)</strong> karena kecepatannya sangat tinggi untuk mengenkripsi ribuan dokumen berukuran besar dalam hitungan detik menjadi ekstensi <code>.locked</code>.'
+    },
+    {
+      pill: '5. RSA Key Wrapping',
+      status: '🔒 STATUS: KUNCI TERSANDERA',
+      stateClass: 'compromised',
+      locked: true,
+      progress: 100,
+      note: false,
+      aes: 'DIHAPUS DARI RAM (Zeroized 0x00)',
+      pub: 'Digunakan mengenkripsi AES Key',
+      blob: 'TERBENTUK: KEY_BLOB.enc (512 bytes)',
+      priv: 'Hanya dimiliki Attacker di C2!',
+      c2Log: `<div style="color:#60a5fa;">[HYBRID] Encrypting AES-256 Session Key with Attacker RSA-4096 Public Key...</div>
+              <div style="color:#34d399;">[+] Saved wrapped key to C:\\Users\\Keuangan\\Documents\\KEY_BLOB.enc</div>
+              <div style="color:#ef4444;">[WIPE] Overwriting plaintext AES key in victim RAM (SecureZeroMemory)...</div>
+              <div style="color:#f87171;">[!] Korban tidak lagi memiliki kunci dekripsi lokal!</div>`,
+      narrative: '<strong>Tahap 5 — Penyanderaan Kunci (Asymmetric Wrapping):</strong> Kunci AES lokal dienkripsi memakai <strong>RSA-4096 Public Key</strong> milik penyerang menjadi <code>KEY_BLOB.enc</code>, lalu kunci AES asli dihapus dari memori RAM. Tanpa <em>RSA Private Key</em> milik penyerang, file mustahil didekripsi.'
+    },
+    {
+      pill: '6. Ransom Note',
+      status: '💀 STATUS: TERKUNCI TOTAL',
+      stateClass: 'compromised',
+      locked: true,
+      progress: 100,
+      note: true,
+      aes: 'Dimusnahkan dari memori korban',
+      pub: 'Selesai digunakan',
+      blob: 'KEY_BLOB.enc (Butuh RSA Private Key)',
+      priv: 'Disandera Attacker (Tebusan 4.5 BTC)',
+      c2Log: `<div style="color:#ef4444;">[DONE] Dropping README_DECRYPT.txt & changing desktop wallpaper...</div>
+              <div style="color:#fbbf24;">[C2] Victim ID: #FIN-8841-RKS | Timer 72:00:00 started.</div>
+              <div style="color:#94a3b8;">Menunggu korban menghubungi portal negosiasi Tor...</div>`,
+      narrative: '<strong>Tahap 6 — Layar Tebusan (Ransom Note):</strong> Malware menampilkan catatan tebusan dan meminta korban mengirim <code>KEY_BLOB.enc</code> beserta pembayaran kripto agar penyerang mendekripsinya memakai <strong>RSA-4096 Private Key</strong>. Solusi terbaik bukan membayar tebusan, melainkan isolasi jaringan dan pemulihan dari <strong>Offline Backup</strong>.'
+    }
+  ];
+
+  function inspectFile(idx) {
+    selectedFileIdx = idx;
+    const f = baseFiles[idx];
+    const isLocked = rwStep >= 3 && rwStep !== 99;
+    const fname = isLocked ? f.name + '.locked' : f.name;
+    const magic = isLocked ? f.encMagic : f.plainMagic;
+    document.getElementById('hexContent').innerHTML = `<strong>File:</strong> <span style="color:#fff">${fname}</span><br><strong>Magic Bytes:</strong> <span style="color:${isLocked ? '#f87171' : '#34d399'}">${magic}</span>`;
+
+    document.querySelectorAll('.file-item').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
+    });
+  }
+
+  function testVictimDecrypt() {
+    document.getElementById('customModal').classList.add('open');
+  }
+
+  function closeModal(event) {
+    if (!event || event.target.id === 'customModal') {
+      document.getElementById('customModal').classList.remove('open');
+    }
+  }
+
+  function renderRansomware() {
+    const pillsEl = document.getElementById('kcPills');
+    pillsEl.innerHTML = kcStages.map((s, idx) => `
+      <div class="kc-step ${rwStep === idx ? 'active' : (rwStep > idx && rwStep !== 99 ? 'done' : '')}" onclick="setRwStep(${idx})">${s.pill}</div>
+    `).join('');
+
+    const isRecovered = (rwStep === 99);
+    const st = isRecovered ? {
+      status: '🛡️ STATUS: DIPULIHKAN VIA OFFLINE BACKUP',
+      stateClass: 'recovered',
+      locked: false,
+      progress: 0,
+      note: false,
+      aes: 'Host dibersihkan (Re-imaged)',
+      pub: 'Malware dikarantina & dihapus',
+      blob: 'Tidak diperlukan (Backup bersih)',
+      priv: 'Attacker gagal memeras korban',
+      c2Log: `<div style="color:#34d399;">[IR-TEAM] Network cable / Wi-Fi FIN-WS-04 isolated from LAN!</div>
+              <div style="color:#38bdf8;">[IR-TEAM] Clean OS re-image completed & credentials rotated.</div>
+              <div style="color:#34d399;">[RESTORE] Restoring 4 critical files from Immutable Offline Backup (3-2-1-1-0)...</div>
+              <div style="color:#6ee7b7;">[+] 100% Data Integrity Verified! Zero ransom paid.</div>`,
+      narrative: '<strong>Respons Insiden & Pemulihan (Mitigasi):</strong> Tim CSIRT mengisolasi host terinfeksi agar ransomware tidak menyebar ke server lain, membersihkan malware, dan memulihkan seluruh data dari <strong>Immutable Offline Backup</strong> tanpa membayar tebusan.'
+    } : kcStages[rwStep];
+
+    const desktop = document.getElementById('winDesktop');
+    desktop.className = 'victim-os' + (st.stateClass ? ' ' + st.stateClass : '');
+    document.getElementById('hostBadge').textContent = st.status;
+    document.getElementById('hostBadge').style.color = isRecovered ? '#34d399' : (st.stateClass === 'compromised' ? '#f87171' : '#38bdf8');
+    document.getElementById('fileCountLabel').textContent = st.locked ? '5 item (4 Terenkripsi + KEY_BLOB.enc)' : '4 item (Normal)';
+
+    const progWrap = document.getElementById('encProgressWrap');
+    progWrap.classList.toggle('visible', st.progress > 0);
+    document.getElementById('encProgressFill').style.width = st.progress + '%';
+
+    let filesHtml = '';
+    baseFiles.forEach((f, idx) => {
+      const name = st.locked ? f.name + '.locked' : f.name;
+      const icon = st.locked ? '🔒' : '📄';
+      const badge = st.locked ? 'AES-256 Encrypted' : 'Normal / Readable';
+      filesHtml += `<div class="file-item ${st.locked ? 'locked' : ''} ${idx === selectedFileIdx ? 'selected' : ''}" onclick="inspectFile(${idx})">
+        <span class="mono" style="font-size:0.75rem;">${icon} ${name}</span>
+        <span style="color:var(--muted);">${f.size}</span>
+        <span style="font-weight:600;">${badge}</span>
+      </div>`;
+    });
+    if (st.locked && rwStep >= 4) {
+      filesHtml += `<div class="file-item locked">
+        <span class="mono" style="font-size:0.75rem;">🗝️ KEY_BLOB.enc</span>
+        <span style="color:var(--muted);">512 B</span>
+        <span style="font-weight:600; color:#fbbf24;">RSA-4096 Wrapped Key</span>
+      </div>`;
+    }
+    document.getElementById('victimFileList').innerHTML = filesHtml;
+
+    const overlay = document.getElementById('ransomOverlay');
+    if (st.note) {
+      overlay.innerHTML = `<div class="ransom-banner">
+        <h3><span>☠️ ALL YOUR FILES HAVE BEEN ENCRYPTED!</span><span class="mono">⏳ 71:58:42</span></h3>
+        <p style="margin:4px 0 10px;">Seluruh dokumen keuangan dan database Anda telah dikunci dengan <strong>AES-256</strong>. Kunci dekripsi Anda telah dienkripsi dengan <strong>RSA-4096 Public Key</strong> kami dan disimpan pada file <code>KEY_BLOB.enc</code>.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn danger" style="font-size:0.78rem; padding:7px 12px;" onclick="testVictimDecrypt()">🔓 Coba Dekripsi Tanpa Private Key</button>
+          <button class="btn success" style="font-size:0.78rem; padding:7px 12px;" onclick="rwRecover()">🛡️ Jalankan Pemulihan Offline Backup</button>
+        </div>
+      </div>`;
+    } else {
+      overlay.innerHTML = '';
+    }
+
+    document.getElementById('c2Console').innerHTML = st.c2Log;
+    document.getElementById('aesState').textContent = st.aes;
+    document.getElementById('rsaPubState').textContent = st.pub;
+    document.getElementById('blobState').textContent = st.blob;
+    document.getElementById('rsaPrivState').textContent = st.priv;
+    document.getElementById('rwNarrative').innerHTML = st.narrative;
+    inspectFile(selectedFileIdx);
+  }
+
+  function setRwStep(idx) {
+    stopRwAuto();
+    rwStep = idx;
+    renderRansomware();
+  }
+  function rwNext() {
+    if (rwStep === 99) rwStep = 0;
+    else if (rwStep < 5) rwStep++;
+    else stopRwAuto();
+    renderRansomware();
+  }
+  function rwPrev() {
+    stopRwAuto();
+    if (rwStep === 99) rwStep = 5;
+    else if (rwStep > 0) rwStep--;
+    renderRansomware();
+  }
+  function rwRecover() {
+    stopRwAuto();
+    rwStep = 99;
+    renderRansomware();
+  }
+  function rwToggleAuto() {
+    if (rwTimer) {
+      stopRwAuto();
+    } else {
+      if (rwStep >= 5 || rwStep === 99) rwStep = 0;
+      renderRansomware();
+      document.getElementById('rwAutoBtn').textContent = '⏸ Jeda Simulasi';
+      rwTimer = setInterval(() => {
+        if (rwStep < 5) {
+          rwStep++;
+          renderRansomware();
+        } else {
+          stopRwAuto();
+        }
+      }, 2400);
+    }
+  }
+  function stopRwAuto() {
+    if (rwTimer) { clearInterval(rwTimer); rwTimer = null; }
+    document.getElementById('rwAutoBtn').textContent = '▶ Putar Kill-Chain Otomatis';
+  }
+
+  /* Init All */
+  renderDbTable();
+  setTlsMode(true);
+  renderRansomware();
+</script>
+</body>
+</html>
