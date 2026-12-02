@@ -1,0 +1,1855 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operasi Enigma — Simulasi Mesin Sandi Perang Dunia II</title>
+<style>
+  :root {
+    --bg-dark: #0b1116;
+    --panel: #141e26;
+    --panel-alt: #1b2832;
+    --border: #364752;
+    --brass: #e2b866;
+    --brass-glow: rgba(226, 184, 102, 0.32);
+    --amber-lamp: #ffcf56;
+    --red-alert: #e06356;
+    --green-ok: #65c98a;
+    --paper: #ece1c8;
+    --paper-dark: #ded0b2;
+    --ink: #1e2926;
+    --text: #eae6db;
+    --muted: #9eb0b5;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #17242e 0%, var(--bg-dark) 68%);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(226, 184, 102, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(226, 184, 102, 0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 16px 42px;
+  }
+
+  /* Header */
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(226, 184, 102, 0.24);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .kicker {
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kicker::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber-lamp);
+    box-shadow: 0 0 10px var(--amber-lamp);
+  }
+
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+    margin: 4px 0 0;
+    color: #f7eed6;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    border: 1px solid #7e6b44;
+    background: rgba(226, 184, 102, 0.13);
+    color: #f0dfb4;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  .audio-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .audio-btn:hover {
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+
+  .audio-btn.active {
+    border-color: var(--green-ok);
+    background: rgba(101, 201, 138, 0.16);
+    color: #bdf5d1;
+  }
+
+  .intro {
+    max-width: 920px;
+    color: #c5d0d3;
+    margin: 0 0 18px;
+    font-size: 0.95rem;
+  }
+
+  /* Grid Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .box {
+    background: linear-gradient(180deg, rgba(27, 40, 50, 0.92), rgba(16, 25, 32, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+  }
+
+  h2 {
+    font-size: 1.04rem;
+    color: #f5e9cb;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 5px;
+    color: #dad5c6;
+    font-weight: 650;
+    font-size: 0.86rem;
+  }
+
+  textarea, select, input[type="text"] {
+    width: 100%;
+    border-radius: 9px;
+    border: 1px solid #647378;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 9px 11px;
+    font: 700 0.92rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    text-transform: uppercase;
+  }
+
+  textarea {
+    min-height: 66px;
+    resize: vertical;
+  }
+
+  button:focus, select:focus, textarea:focus, input:focus {
+    outline: 3px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .preset-chip {
+    background: rgba(226, 184, 102, 0.12);
+    border: 1px solid rgba(226, 184, 102, 0.35);
+    color: #eadbb7;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-chip:hover {
+    background: rgba(226, 184, 102, 0.28);
+    border-color: var(--brass);
+  }
+
+  /* Enigma 3-Rotor Rack */
+  .rotor-rack {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #0e161c;
+    border: 1px solid #48565e;
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 6px;
+  }
+
+  .rotor-slot {
+    background: linear-gradient(180deg, #25333d, #172129);
+    border: 1px solid #596973;
+    border-radius: 9px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+
+  .rotor-slot span.slot-title {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--brass);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+
+  .rotor-slot select {
+    padding: 4px;
+    font-size: 0.76rem;
+    text-align: center;
+    margin-bottom: 6px;
+    background: #dfd3b8;
+  }
+
+  .rotor-wheel-ui {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0a1014;
+    border: 1px solid var(--brass);
+    border-radius: 7px;
+    padding: 3px 4px;
+  }
+
+  .step-rotor-btn {
+    border: 0;
+    background: #2b3a44;
+    color: #f3e6c8;
+    border-radius: 4px;
+    width: 22px;
+    height: 24px;
+    font-weight: 900;
+    cursor: pointer;
+    font-size: 0.78rem;
+    padding: 0;
+  }
+
+  .step-rotor-btn:hover {
+    background: var(--brass);
+    color: #161f24;
+  }
+
+  .rotor-window {
+    font: 900 1.05rem ui-monospace, monospace;
+    color: var(--amber-lamp);
+    text-shadow: 0 0 8px rgba(255, 207, 86, 0.55);
+    min-width: 22px;
+    text-align: center;
+  }
+
+  .plug-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-primary {
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #efd28c, #cca34f);
+    color: #172124;
+    box-shadow: 0 4px 16px rgba(226, 184, 102, 0.28);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    border: 1px solid #596c74;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-weight: 700;
+    font-size: 0.83rem;
+    cursor: pointer;
+    background: #25343f;
+    color: #f0e8d7;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--brass);
+    background: #304350;
+  }
+
+  .speed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 7px 10px;
+    background: rgba(11, 17, 22, 0.6);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.79rem;
+    color: var(--muted);
+  }
+
+  .speed-toggle {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .speed-toggle button {
+    border: 1px solid #495b63;
+    background: transparent;
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-toggle button.active {
+    background: var(--brass);
+    color: #172124;
+    border-color: var(--brass);
+  }
+
+  .small {
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  /* Right Stage */
+  .scene {
+    background: linear-gradient(180deg, #0b141c 0%, #14232e 65%, #172321 100%);
+    border: 1px solid #445760;
+    border-radius: 14px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Naval / Atlantic Wartime Map SVG */
+  .svg-stage-wrap {
+    width: 100%;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid rgba(226, 184, 102, 0.25);
+    background: #081118;
+  }
+
+  #atlanticSvg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 245px;
+  }
+
+  @keyframes pulseRing {
+    0% { r: 6; opacity: 0.9; stroke-width: 2.4; }
+    100% { r: 42; opacity: 0; stroke-width: 0.5; }
+  }
+
+  @keyframes signalDash {
+    to { stroke-dashoffset: -44; }
+  }
+
+  .radio-wave { opacity: 0; }
+  .scene.tx-active .radio-wave-1 { opacity: 1; animation: pulseRing 1.4s ease-out infinite; }
+  .scene.tx-active .radio-wave-2 { opacity: 1; animation: pulseRing 1.4s ease-out 0.48s infinite; }
+
+  .signal-arc {
+    stroke-dasharray: 7 7;
+    opacity: 0.24;
+    transition: opacity 0.3s;
+  }
+
+  .scene.tx-active .signal-arc {
+    opacity: 0.9;
+    animation: signalDash 1.1s linear infinite;
+  }
+
+  /* Live Enigma Internal Circuit & Lampboard Visualizer */
+  .enigma-circuit-box {
+    margin-top: 12px;
+    background: #0c141b;
+    border: 1px solid #3c4f59;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .circuit-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .circuit-title {
+    font-size: 0.77rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    font-weight: 800;
+  }
+
+  .rotor-live-readout {
+    font: 800 0.78rem ui-monospace, monospace;
+    background: rgba(226, 184, 102, 0.14);
+    border: 1px solid rgba(226, 184, 102, 0.32);
+    color: #f6e4b8;
+    padding: 2px 9px;
+    border-radius: 6px;
+  }
+
+  /* Signal Flow Diagram Pills */
+  .signal-pipeline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px 4px;
+    background: #121d26;
+    border-radius: 8px;
+    border: 1px solid #2b3b45;
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+  }
+
+  .pipe-node {
+    background: #1c2a35;
+    border: 1px solid #485c69;
+    border-radius: 6px;
+    padding: 4px 7px;
+    text-align: center;
+    min-width: 62px;
+    transition: all 0.2s ease;
+  }
+
+  .pipe-node small {
+    display: block;
+    font-size: 0.62rem;
+    color: #93a7b0;
+  }
+
+  .pipe-node strong {
+    display: block;
+    font-size: 0.86rem;
+    color: #f2e5c6;
+  }
+
+  .pipe-node.lit {
+    border-color: var(--amber-lamp);
+    background: rgba(255, 207, 86, 0.18);
+    box-shadow: 0 0 10px rgba(255, 207, 86, 0.25);
+  }
+
+  .pipe-node.lamp-lit {
+    border-color: var(--green-ok);
+    background: rgba(101, 201, 138, 0.22);
+  }
+
+  .pipe-arrow {
+    color: var(--brass);
+    font-weight: 900;
+    font-size: 0.8rem;
+  }
+
+  /* Mini Enigma Lampboard (A-Z) */
+  .lampboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .lamp {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #182229;
+    border: 1px solid #3c4b54;
+    color: #6b7c85;
+    font: 800 0.75rem ui-monospace, monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.18s ease;
+  }
+
+  .lamp.input-key {
+    border-color: #70b7ff;
+    color: #bfe0ff;
+    background: rgba(112, 183, 255, 0.18);
+  }
+
+  .lamp.glow {
+    background: radial-gradient(circle, #fff3b8 0%, #f5b935 70%, #b87b14 100%);
+    border-color: #fff6cf;
+    color: #1a1405;
+    box-shadow: 0 0 14px var(--amber-lamp), 0 0 26px rgba(255, 207, 86, 0.6);
+    transform: scale(1.12);
+  }
+
+  /* Status Banner */
+  .status {
+    margin-top: 12px;
+    background: #0e171e;
+    border-left: 4px solid var(--brass);
+    border-top: 1px solid #31424b;
+    border-right: 1px solid #31424b;
+    border-bottom: 1px solid #31424b;
+    border-radius: 9px;
+    padding: 11px 14px;
+    min-height: 52px;
+    color: #f0e9d6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-left-color 0.3s, background 0.3s;
+  }
+
+  .status.alert-mode {
+    border-left-color: var(--red-alert);
+    background: #211517;
+  }
+
+  .status.success-mode {
+    border-left-color: var(--green-ok);
+    background: #12211a;
+  }
+
+  /* 4 Dramatic Dossier Cards */
+  .transcript {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .paper {
+    background: linear-gradient(180deg, var(--paper), var(--paper-dark));
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-height: 100px;
+    border: 1.5px solid #b4a584;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+
+  .paper.locked {
+    background: linear-gradient(180deg, #141f27, #0f181f);
+    color: #7c8e94;
+    border: 1.5px dashed #3a4c54;
+    box-shadow: none;
+  }
+
+  .paper.locked strong {
+    color: #7c8e94;
+  }
+
+  .seal-overlay {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.77rem;
+    font-family: ui-monospace, monospace;
+    color: #8b9ea4;
+  }
+
+  .paper.reveal-pop {
+    animation: dossierPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes dossierPop {
+    0% { transform: scale(0.95) translateY(6px); opacity: 0.4; }
+    60% { transform: scale(1.015) translateY(-2px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .paper.active-gold {
+    border-color: var(--brass);
+    box-shadow: 0 0 0 2px rgba(226, 184, 102, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .paper.enemy-paper:not(.locked) {
+    background: linear-gradient(180deg, #eed9d4, #dfc1ba);
+    border-color: var(--red-alert);
+    box-shadow: 0 0 0 2px rgba(224, 99, 86, 0.35), 0 10px 24px rgba(140, 35, 25, 0.25);
+  }
+
+  .paper.receiver-paper:not(.locked) {
+    background: linear-gradient(180deg, #dbf0e1, #c4e2cc);
+    border-color: var(--green-ok);
+    box-shadow: 0 0 0 2px rgba(101, 201, 138, 0.4), 0 10px 24px rgba(32, 110, 62, 0.28);
+  }
+
+  .paper strong {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 6px;
+    color: #4c543e;
+  }
+
+  .paper.enemy-paper:not(.locked) strong { color: #7c2d25; }
+  .paper.receiver-paper:not(.locked) strong { color: #1f5730; }
+
+  .paper code {
+    font: 800 0.96rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    overflow-wrap: anywhere;
+    display: block;
+    line-height: 1.45;
+  }
+
+  .doc-stamp {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font: 900 0.67rem ui-monospace, monospace;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    transform: rotate(-1.5deg);
+    opacity: 0;
+  }
+
+  .doc-stamp.stamped {
+    opacity: 0.92;
+    animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes stampSlam {
+    0% { transform: scale(2.1) rotate(-8deg); opacity: 0; }
+    70% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-1.5deg); opacity: 0.92; }
+  }
+
+  .stamp-secret { color: #8b3a2b; }
+  .stamp-cipher { color: #4d5634; }
+  .stamp-denied { color: #a82419; background: rgba(224, 99, 86, 0.14); }
+  .stamp-success { color: #1b6932; background: rgba(101, 201, 138, 0.2); }
+
+  .typing-cursor::after {
+    content: "▌";
+    color: #b03a2e;
+    animation: blinkCursor 0.65s steps(2) infinite;
+    margin-left: 2px;
+  }
+
+  @keyframes blinkCursor {
+    50% { opacity: 0; }
+  }
+
+  /* Timeline Steps */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .step {
+    font-size: 0.75rem;
+    border-radius: 8px;
+    padding: 7px 8px;
+    background: #202f38;
+    border: 1px solid #394c57;
+    color: #a9bcc2;
+    text-align: center;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .step:hover { border-color: var(--brass); }
+
+  .step.on {
+    background: var(--brass);
+    color: #162026;
+    border-color: var(--brass);
+    font-weight: 800;
+  }
+
+  .step.done {
+    background: rgba(101, 201, 138, 0.16);
+    border-color: rgba(101, 201, 138, 0.45);
+    color: #bce8c9;
+  }
+
+  .callout {
+    color: #d6dfe2;
+    font-size: 0.86rem;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(226, 184, 102, 0.1);
+    border: 1px solid rgba(226, 184, 102, 0.32);
+    border-radius: 9px;
+  }
+
+  /* Bottom Educational Comparison & Polyalphabetic Proof */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.87rem;
+  }
+
+  td, th {
+    text-align: left;
+    padding: 9px 8px;
+    border-bottom: 1px solid #33454f;
+  }
+
+  th {
+    color: var(--brass);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .poly-box {
+    background: #0e161c;
+    border: 1px solid #445966;
+    border-radius: 11px;
+    padding: 12px;
+  }
+
+  .poly-btn {
+    width: 100%;
+    border: 1px solid var(--brass);
+    background: linear-gradient(135deg, #324754, #1e2d36);
+    color: #f7e9c6;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+
+  .poly-btn:hover {
+    filter: brightness(1.12);
+  }
+
+  .poly-output {
+    margin-top: 10px;
+    background: #090f14;
+    border: 1px solid #2b3b45;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.82rem;
+    color: #c8d6db;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .transcript { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Top Header -->
+  <div class="top">
+    <div>
+      <div class="kicker">Simulasi Sejarah Kriptografi · Mesin Sandi Perang Dunia II</div>
+      <h1>Operasi Enigma</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="audio-btn" id="audioToggle" onclick="toggleAudio()" aria-pressed="false">
+        🔇 Suara Mekanik &amp; Morse: Mati
+      </button>
+      <span class="badge">ENIGMA M3 · 3 ROTOR + REFLECTOR</span>
+    </div>
+  </div>
+
+  <p class="intro">
+    Berbeda dengan sandi Caesar yang menggeser setiap huruf dengan jarak tetap, <strong>Mesin Enigma</strong> menggunakan <strong>3 rotor mekanis yang berputar</strong> setiap kali tombol ditekan. Akibatnya, huruf kembar seperti <code>AAAA</code> tidak pernah menghasilkan sandi kembar, membuat analisis frekuensi biasa gagal total!
+  </p>
+
+  <!-- Main Workspace -->
+  <div class="layout">
+    <!-- Left Enigma Machine Configuration -->
+    <aside class="box">
+      <h2>⚙️ Konfigurasi Mesin Enigma</h2>
+
+      <label for="message">Pesan asli (Plaintext)</label>
+      <textarea id="message" maxlength="54" oninput="onConfigChanged()">SERANGAN UBOAT KONVOI BARAT</textarea>
+
+      <div class="presets" aria-label="Contoh pesan Enigma">
+        <button type="button" class="preset-chip" onclick="setPreset('SERANGAN UBOAT KONVOI BARAT')">Konvoi Barat</button>
+        <button type="button" class="preset-chip" onclick="setPreset('AAAAA BBBBB')">Uji Huruf Kembar (AAAAA)</button>
+        <button type="button" class="preset-chip" onclick="setPreset('LAPORAN CUACA SEKTOR UTARA')">Laporan Cuaca</button>
+      </div>
+
+      <label>Susunan &amp; Posisi Awal 3 Rotor (Kiri · Tengah · Kanan)</label>
+      <div class="rotor-rack">
+        <!-- Left Rotor (Slow) -->
+        <div class="rotor-slot">
+          <span class="slot-title">ROTOR KIRI</span>
+          <select id="rotorTypeL" onchange="onConfigChanged()" aria-label="Tipe Rotor Kiri">
+            <option value="I" selected>Rotor I</option>
+            <option value="II">Rotor II</option>
+            <option value="III">Rotor III</option>
+          </select>
+          <div class="rotor-wheel-ui">
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('L', -1)" aria-label="Mundurkan rotor kiri">−</button>
+            <span class="rotor-window" id="winL">M</span>
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('L', 1)" aria-label="Majukan rotor kiri">+</button>
+          </div>
+        </div>
+
+        <!-- Middle Rotor -->
+        <div class="rotor-slot">
+          <span class="slot-title">ROTOR TENGAH</span>
+          <select id="rotorTypeM" onchange="onConfigChanged()" aria-label="Tipe Rotor Tengah">
+            <option value="I">Rotor I</option>
+            <option value="II" selected>Rotor II</option>
+            <option value="III">Rotor III</option>
+          </select>
+          <div class="rotor-wheel-ui">
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('M', -1)" aria-label="Mundurkan rotor tengah">−</button>
+            <span class="rotor-window" id="winM">C</span>
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('M', 1)" aria-label="Majukan rotor tengah">+</button>
+          </div>
+        </div>
+
+        <!-- Right Rotor (Fast) -->
+        <div class="rotor-slot">
+          <span class="slot-title">ROTOR KANAN</span>
+          <select id="rotorTypeR" onchange="onConfigChanged()" aria-label="Tipe Rotor Kanan">
+            <option value="I">Rotor I</option>
+            <option value="II">Rotor II</option>
+            <option value="III" selected>Rotor III</option>
+          </select>
+          <div class="rotor-wheel-ui">
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('R', -1)" aria-label="Mundurkan rotor kanan">−</button>
+            <span class="rotor-window" id="winR">K</span>
+            <button type="button" class="step-rotor-btn" onclick="nudgeRotor('R', 1)" aria-label="Majukan rotor kanan">+</button>
+          </div>
+        </div>
+      </div>
+
+      <label for="plugPairs">Plugboard (Steckerbrett — tukar pasangan huruf)</label>
+      <div class="plug-row">
+        <input type="text" id="plugPairs" value="AB CD EF GH" maxlength="20" placeholder="Contoh: AB CD EF" oninput="onConfigChanged()">
+        <span class="badge" style="border-radius:8px;">UKW-B</span>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-primary" onclick="startMission()">▶ Jalankan Misi Enigma</button>
+        <button type="button" class="btn-secondary" onclick="stepForward()">⏭ Langkah Berikut</button>
+        <button type="button" class="btn-secondary" onclick="resetMission()">↺ Ulangi Misi</button>
+      </div>
+
+      <div class="speed-bar">
+        <span>Tempo simulasi:</span>
+        <div class="speed-toggle">
+          <button type="button" id="spdSlow" onclick="setSpeed(3600)">Dramatis</button>
+          <button type="button" id="spdNormal" class="active" onclick="setSpeed(2500)">Normal</button>
+          <button type="button" id="spdFast" onclick="setSpeed(1300)">Cepat</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:16px">🔑 Keajaiban Simetri Enigma</h2>
+      <p class="small" style="margin:0">
+        Karena adanya <strong>Reflector (UKW-B)</strong>, jalur listrik Enigma bersifat <em>resiprokal</em>: jika <code>A</code> menyala menjadi <code>Q</code> pada posisi rotor <code>MCK</code>, maka mengetik <code>Q</code> pada posisi rotor yang sama (<code>MCK</code>) otomatis menyalakan <code>A</code>!
+      </p>
+    </aside>
+
+    <!-- Right Battlefield, Circuit & Dossiers -->
+    <section class="box">
+      <h2>
+        <span>🚢 Jalur Radio Atlantik &amp; Sirkuit Enigma</span>
+        <span style="font-size:0.78rem; color:var(--brass); font-family:ui-monospace,monospace;" id="keySummaryBadge">ROTOR: I-II-III [MCK]</span>
+      </h2>
+
+      <div class="scene" id="sceneBox">
+        <!-- Atlantic Wartime Theater SVG -->
+        <div class="svg-stage-wrap">
+          <svg id="atlanticSvg" viewBox="0 0 800 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peta komunikasi Atlantik: Markas Komando di kiri, Stasiun Penyadap Bletchley Park di tengah, dan Kapal Selam/Pos Penerima di kanan">
+            <defs>
+              <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#08131c"/>
+                <stop offset="62%" stop-color="#112432"/>
+                <stop offset="100%" stop-color="#0c1b24"/>
+              </linearGradient>
+              <filter id="glowAmber" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <rect width="800" height="235" fill="url(#seaGrad)"/>
+            <!-- Radar Latitude/Longitude Grid -->
+            <g stroke="rgba(226, 184, 102, 0.08)" stroke-width="1">
+              <line x1="0" y1="60" x2="800" y2="60"/>
+              <line x1="0" y1="120" x2="800" y2="120"/>
+              <line x1="0" y1="180" x2="800" y2="180"/>
+              <line x1="200" y1="0" x2="200" y2="235"/>
+              <line x1="400" y1="0" x2="400" y2="235"/>
+              <line x1="600" y1="0" x2="600" y2="235"/>
+            </g>
+
+            <!-- Radio Arcs -->
+            <path class="signal-arc" d="M 118 112 Q 400 18 682 112" fill="none" stroke="#e2b866" stroke-width="2.4"/>
+            <path class="signal-arc" d="M 400 66 L 400 145" fill="none" stroke="#e06356" stroke-width="2.1"/>
+
+            <circle class="radio-wave radio-wave-1" cx="118" cy="112" r="8" fill="none" stroke="#e2b866"/>
+            <circle class="radio-wave radio-wave-2" cx="118" cy="112" r="8" fill="none" stroke="#e2b866"/>
+
+            <!-- 1. Sender Command HQ -->
+            <g>
+              <line x1="118" y1="112" x2="118" y2="160" stroke="#cbbd99" stroke-width="2.8"/>
+              <circle cx="118" cy="110" r="4.5" fill="#ffcf56"/>
+              <rect x="64" y="160" width="108" height="30" rx="5" fill="#28353d" stroke="#687a85" stroke-width="1.8"/>
+              <rect x="78" y="168" width="80" height="12" rx="2" fill="#0f171d"/>
+              <circle cx="94" cy="174" r="3" fill="#ffcf56"/>
+              <circle cx="118" cy="174" r="3" fill="#65c98a"/>
+              <circle cx="142" cy="174" r="3" fill="#e2b866"/>
+              <rect id="senderPlate" x="34" y="196" width="168" height="29" rx="7" fill="#111c24" stroke="#536570" stroke-width="1.4"/>
+              <text x="118" y="209" text-anchor="middle" fill="#f5e7c4" font-size="10" font-weight="800">1. MARKAS KOMANDO</text>
+              <text x="118" y="220" text-anchor="middle" fill="#a8bbc2" font-size="8.3">Operator Mesin Enigma</text>
+            </g>
+
+            <!-- 2. Allied Intercept Station (Bletchley Park) -->
+            <g>
+              <line x1="400" y1="145" x2="400" y2="166" stroke="#9aaab0" stroke-width="2.6"/>
+              <path d="M382,136 Q400,152 418,136" fill="none" stroke="#e06356" stroke-width="2.8" stroke-linecap="round"/>
+              <rect x="352" y="166" width="96" height="24" rx="4" fill="#362628" stroke="#8a5652" stroke-width="1.6"/>
+              <rect id="enemyPlate" x="310" y="196" width="180" height="29" rx="7" fill="#1c1416" stroke="#6b4a48" stroke-width="1.4"/>
+              <text x="400" y="209" text-anchor="middle" fill="#f7cfc9" font-size="10" font-weight="800">2. STASIUN PENYADAP</text>
+              <text x="400" y="220" text-anchor="middle" fill="#c79e99" font-size="8.3">Bletchley Park · Sadap Sinyal</text>
+            </g>
+
+            <!-- 3. Receiver Submarine / Field Unit -->
+            <g>
+              <line x1="682" y1="112" x2="682" y2="162" stroke="#cbbd99" stroke-width="2.8"/>
+              <circle cx="682" cy="110" r="4.5" fill="#65c98a"/>
+              <!-- Stylized Submarine / Radio Unit -->
+              <path d="M624,178 Q682,158 740,178 L730,190 L634,190 Z" fill="#243a35" stroke="#5e8579" stroke-width="1.8"/>
+              <rect id="receiverPlate" x="598" y="196" width="168" height="29" rx="7" fill="#111c24" stroke="#4d6b5c" stroke-width="1.4"/>
+              <text x="682" y="209" text-anchor="middle" fill="#dff5e5" font-size="10" font-weight="800">3. UNIT PENERIMA</text>
+              <text x="682" y="220" text-anchor="middle" fill="#a8c9b2" font-size="8.3">Enigma + Kunci Harian Sama</text>
+            </g>
+
+            <!-- Flying Encrypted Signal Packet -->
+            <g id="signalPacket" opacity="0" transform="translate(118, 112)">
+              <rect x="-36" y="-14" width="72" height="22" rx="11" fill="#e2b866" stroke="#fff6d6" stroke-width="1.8" filter="url(#glowAmber)"/>
+              <text id="packetText" x="0" y="1" text-anchor="middle" fill="#172026" font-size="9" font-weight="900" font-family="ui-monospace, monospace">QXZLP…</text>
+            </g>
+
+            <!-- Intercepted Packet -->
+            <g id="interceptPacket" opacity="0" transform="translate(400, 66)">
+              <rect x="-30" y="-11" width="60" height="19" rx="9" fill="#e06356" stroke="#ffd8d3" stroke-width="1.5"/>
+              <text x="0" y="1" text-anchor="middle" fill="#fff" font-size="8" font-weight="800" font-family="ui-monospace, monospace">SADAP!</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Live Enigma Internal Signal Circuit & Lampboard -->
+        <div class="enigma-circuit-box">
+          <div class="circuit-top">
+            <span class="circuit-title" id="circuitModeLabel">Sirkuit Listrik Enigma (Siap Ketik)</span>
+            <span class="rotor-live-readout" id="liveRotorState">Posisi Rotor Saat Ini: [ M - C - K ]</span>
+          </div>
+
+          <div class="signal-pipeline" aria-label="Jalur listrik huruf melewati rotor Enigma">
+            <div class="pipe-node" id="nodeKey">
+              <small>TOMBOL</small>
+              <strong id="valKey">-</strong>
+            </div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-node" id="nodePlugIn">
+              <small>PLUGBOARD</small>
+              <strong id="valPlugIn">-</strong>
+            </div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-node" id="nodeR3">
+              <small>ROTOR 3</small>
+              <strong id="valR3">-</strong>
+            </div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-node" id="nodeR2">
+              <small>ROTOR 2</small>
+              <strong id="valR2">-</strong>
+            </div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-node" id="nodeR1">
+              <small>ROTOR 1</small>
+              <strong id="valR1">-</strong>
+            </div>
+            <span class="pipe-arrow">↺</span>
+            <div class="pipe-node" id="nodeRef">
+              <small>REFLECTOR</small>
+              <strong id="valRef">-</strong>
+            </div>
+            <span class="pipe-arrow">→</span>
+            <div class="pipe-node" id="nodeLamp">
+              <small>LAMPBOARD</small>
+              <strong id="valLamp">-</strong>
+            </div>
+          </div>
+
+          <!-- Illuminated Lampboard -->
+          <div class="lampboard" id="lampboard" aria-label="Papan lampu huruf Enigma"></div>
+        </div>
+
+        <!-- Narrative Status Banner -->
+        <div class="status" id="status" aria-live="polite">
+          <span>🎙️ Semua dokumen arsip <strong>terkunci</strong>. Tekan <strong>“Jalankan Misi Enigma”</strong> untuk menyaksikan perputaran rotor dan kemunculan pesan secara bertahap.</span>
+        </div>
+
+        <!-- 4 Dramatic Progressive Dossiers -->
+        <div class="transcript">
+          <!-- Card 1: Original Plaintext -->
+          <div class="paper locked" id="cardPlain">
+            <strong>
+              <span>1. Buku Kode Markas · Asli</span>
+              <span id="badgePlain">🔒 MENUNGGU</span>
+            </strong>
+            <div class="seal-overlay" id="sealPlain">🔒 Menunggu operator menyiapkan perintah...</div>
+            <code id="plainView" style="display:none;"></code>
+            <span class="doc-stamp stamp-secret" id="stampPlain">GEHEIM · PESAN ASLI</span>
+          </div>
+
+          <!-- Card 2: Enigma Ciphertext -->
+          <div class="paper locked" id="cardCipher">
+            <strong>
+              <span>2. Lampboard Enigma · Sandi</span>
+              <span id="badgeCipher">🔒 TERKUNCI</span>
+            </strong>
+            <div class="seal-overlay" id="sealCipher">⚙️ Menunggu ketukan tombol &amp; putaran 3 rotor...</div>
+            <code id="cipherView" style="display:none;"></code>
+            <span class="doc-stamp stamp-cipher" id="stampCipher">TERSANDI POLIALFABETIK</span>
+          </div>
+
+          <!-- Card 3: Enemy / Allied Interceptor -->
+          <div class="paper enemy-paper locked" id="cardEnemy">
+            <strong>
+              <span>3. Laporan Penyadap · Bletchley</span>
+              <span id="badgeEnemy">📡 STANDBY</span>
+            </strong>
+            <div class="seal-overlay" id="sealEnemy">📡 Antena radio memindai gelombang pendek...</div>
+            <code id="enemyView" style="display:none;"></code>
+            <span class="doc-stamp stamp-denied" id="stampEnemy">POLA ACAK · ROTOR BERUBAH</span>
+          </div>
+
+          <!-- Card 4: Decrypted at Receiver -->
+          <div class="paper receiver-paper locked" id="cardReceiver">
+            <strong>
+              <span>4. Pesan Diterima · Terbuka</span>
+              <span id="badgeReceiver">🔐 TERSEGEL</span>
+            </strong>
+            <div class="seal-overlay" id="sealReceiver">🔐 [ TERSANDI ENIGMA ] — Menunggu kunci rotor...</div>
+            <code id="decodedView" style="display:none;"></code>
+            <span class="doc-stamp stamp-success" id="stampReceiver">DEKRIPSI SIMETRIS · TERBUKA</span>
+          </div>
+        </div>
+
+        <!-- 4-Stage Timeline -->
+        <div class="steps" id="steps">
+          <button type="button" class="step on" onclick="jumpToStage(0)">1. Siapkan Pesan</button>
+          <button type="button" class="step" onclick="jumpToStage(1)">2. Putar Rotor &amp; Sandi</button>
+          <button type="button" class="step" onclick="jumpToStage(2)">3. Penyadapan Radio</button>
+          <button type="button" class="step" onclick="jumpToStage(3)">4. Dekripsi Simetris</button>
+        </div>
+      </div>
+
+      <div class="callout" id="lesson">
+        💡 <strong>Mengapa Enigma Sangat Kuat?</strong> Setiap ketukan tombol memutar rotor kanan (dan mendorong rotor tengah/kiri pada titik takik/<em>notch</em>). Akibatnya, aturan substitusi berubah di setiap karakter!
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Educational Section: Caesar vs Enigma + Polyalphabetic Experiment -->
+  <div class="bottom-grid">
+    <section class="box">
+      <h2>📊 Perbandingan: Sandi Caesar vs. Mesin Enigma</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Aspek Kriptografi</th>
+            <th>Caesar Cipher</th>
+            <th>Mesin Enigma (PD II)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Jenis Sandi</strong></td>
+            <td>Monoalfabetik (1 aturan tetap)</td>
+            <td>Polialfabetik (berubah tiap huruf)</td>
+          </tr>
+          <tr>
+            <td><strong>Huruf Kembar (mis. <code>AAAA</code>)</strong></td>
+            <td>Menghasilkan huruf kembar (<code>DDDD</code>)</td>
+            <td>Menghasilkan 4 huruf berbeda (mis. <code>QPLZ</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Jumlah Kombinasi Kunci</strong></td>
+            <td>Hanya 25 kemungkinan</td>
+            <td>~158 Quintiliun (158 × 10<sup>18</sup>) kombinasi</td>
+          </tr>
+          <tr>
+            <td><strong>Cara Memecahkan</strong></td>
+            <td>Brute force manual dalam hitungan detik</td>
+            <td>Mesin elektromekanis <em>Bombe</em> (Alan Turing dkk.)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="box">
+      <h2>🧪 Uji Bukti Polialfabetik Enigma</h2>
+      <p class="small">
+        Klik tombol di bawah untuk menguji apa yang terjadi jika Anda mengetik huruf yang sama berulang kali (<code>AAAAAAAAAA</code>) pada konfigurasi rotor Anda saat ini!
+      </p>
+      <div class="poly-box">
+        <button type="button" class="poly-btn" onclick="runPolyalphabeticTest()">
+          ⚡ Uji Input "AAAAAAAAAA" pada Mesin Enigma
+        </button>
+        <div class="poly-output" id="polyOutput">
+          Klik tombol di atas untuk membuktikan bahwa Enigma tidak pernah menyandikan huruf yang sama menjadi hasil yang sama secara berurutan.
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  // ============================================================================
+  // 1. AUTHENTIC HISTORICAL ENIGMA M3 WIRING TABLES (ROTORS I, II, III & UKW-B)
+  // ============================================================================
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  const ROTORS = {
+    I:   { wiring: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", notch: "Q" }, // Royal Railway
+    II:  { wiring: "AJDKSIRUXBLHWTMCQGZNPYFVOE", notch: "E" },
+    III: { wiring: "BDFHJLCPRTXVZNYEIWGAKMUSQO", notch: "V" }
+  };
+
+  // Reflector B (UKW-B) used by Wehrmacht / Kriegsmarine Enigma M3
+  const REFLECTOR_B = "YRUHQSLDPXNGOKMIEBFZCWVJAT";
+
+  // Application State
+  let rotorPos = { L: 12, M: 2, R: 10 }; // Default: M - C - K (12, 2, 10)
+  let missionTimer = null;
+  let charStepTimer = null;
+  let docTextTimer = null;
+  let packetAnimFrame = null;
+  let currentStepIndex = -1;
+  let stepDuration = 2500;
+  let audioEnabled = false;
+  let audioCtx = null;
+
+  // ============================================================================
+  // 2. WEB AUDIO API MECHANICAL CLICK & MORSE SYNTHESIZER
+  // ============================================================================
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const btn = document.getElementById("audioToggle");
+    if (audioEnabled) {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "🔊 Suara Mekanik & Morse: Aktif";
+      playMechanicalClack();
+    } else {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "🔇 Suara Mekanik & Morse: Mati";
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", gainVal = 0.06, delay = 0) {
+    if (!audioEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playMechanicalClack() {
+    playTone(190, 0.035, "square", 0.05, 0);
+    playTone(420, 0.025, "triangle", 0.04, 0.015);
+  }
+
+  function playMorseBurst() {
+    [0.05, 0.14, 0.05, 0.05].forEach((len, idx) => {
+      playTone(740, len, "sine", 0.06, idx * 0.13);
+    });
+  }
+
+  function playSuccessChime() {
+    playTone(523.25, 0.12, "triangle", 0.07, 0);
+    playTone(659.25, 0.12, "triangle", 0.07, 0.11);
+    playTone(783.99, 0.22, "triangle", 0.07, 0.22);
+  }
+
+  // ============================================================================
+  // 3. ENIGMA M3 MATHEMATICAL & MECHANICAL ENGINE
+  // ============================================================================
+  function parsePlugboard(rawStr) {
+    const map = {};
+    for (let i = 0; i < 26; i++) map[ALPHABET[i]] = ALPHABET[i];
+    const used = new Set();
+    const tokens = rawStr.toUpperCase().replace(/[^A-Z]/g, "").match(/.{1,2}/g) || [];
+    tokens.forEach((pair) => {
+      if (pair.length === 2) {
+        const [a, b] = pair;
+        if (a !== b && !used.has(a) && !used.has(b)) {
+          map[a] = b;
+          map[b] = a;
+          used.add(a);
+          used.add(b);
+        }
+      }
+    });
+    return map;
+  }
+
+  function forwardRotor(charIdx, wiring, pos) {
+    const shiftedIn = (charIdx + pos) % 26;
+    const wiredChar = wiring[shiftedIn];
+    const wiredIdx = ALPHABET.indexOf(wiredChar);
+    return (wiredIdx - pos + 26) % 26;
+  }
+
+  function backwardRotor(charIdx, wiring, pos) {
+    const shiftedIn = (charIdx + pos) % 26;
+    const targetChar = ALPHABET[shiftedIn];
+    const wiredIdx = wiring.indexOf(targetChar);
+    return (wiredIdx - pos + 26) % 26;
+  }
+
+  // Simulates pressing a single key on Enigma M3 (steps rotors first, then traces circuit)
+  function enigmaEncryptChar(ch, statePos, types, plugMap) {
+    if (!/[A-Z]/.test(ch)) {
+      return { outChar: ch, trace: null };
+    }
+
+    const rL = ROTORS[types.L];
+    const rM = ROTORS[types.M];
+    const rR = ROTORS[types.R];
+
+    // Step rotors before electrical contact (including authentic double-stepping anomaly)
+    const middleAtNotch = ALPHABET[statePos.M] === rM.notch;
+    const rightAtNotch = ALPHABET[statePos.R] === rR.notch;
+
+    if (middleAtNotch) {
+      statePos.M = (statePos.M + 1) % 26;
+      statePos.L = (statePos.L + 1) % 26;
+    } else if (rightAtNotch) {
+      statePos.M = (statePos.M + 1) % 26;
+    }
+    statePos.R = (statePos.R + 1) % 26;
+
+    // 1. Plugboard In
+    const pIn = plugMap[ch] || ch;
+    let idx = ALPHABET.indexOf(pIn);
+
+    // 2. Right -> Middle -> Left Rotors
+    const afterR = forwardRotor(idx, rR.wiring, statePos.R);
+    const afterM = forwardRotor(afterR, rM.wiring, statePos.M);
+    const afterL = forwardRotor(afterM, rL.wiring, statePos.L);
+
+    // 3. Reflector B
+    const refChar = REFLECTOR_B[afterL];
+    const refIdx = ALPHABET.indexOf(refChar);
+
+    // 4. Return Left -> Middle -> Right Rotors
+    const backL = backwardRotor(refIdx, rL.wiring, statePos.L);
+    const backM = backwardRotor(backL, rM.wiring, statePos.M);
+    const backR = backwardRotor(backM, rR.wiring, statePos.R);
+
+    // 5. Plugboard Out
+    const rawOut = ALPHABET[backR];
+    const finalOut = plugMap[rawOut] || rawOut;
+
+    return {
+      outChar: finalOut,
+      trace: {
+        key: ch,
+        plugIn: pIn,
+        r3: ALPHABET[afterR],
+        r2: ALPHABET[afterM],
+        r1: ALPHABET[afterL],
+        ref: refChar,
+        lamp: finalOut,
+        rotorsLabel: `${ALPHABET[statePos.L]}-${ALPHABET[statePos.M]}-${ALPHABET[statePos.R]}`
+      }
+    };
+  }
+
+  function runEnigmaString(text, startPos, types, plugMap) {
+    const posCopy = { ...startPos };
+    let result = "";
+    const stepsTrace = [];
+    for (const ch of text.toUpperCase()) {
+      const stepRes = enigmaEncryptChar(ch, posCopy, types, plugMap);
+      result += stepRes.outChar;
+      stepsTrace.push(stepRes);
+    }
+    return { output: result, traces: stepsTrace, endPos: posCopy };
+  }
+
+  // ============================================================================
+  // 4. UI & LAMPBOARD HELPERS
+  // ============================================================================
+  function buildLampboard() {
+    const board = document.getElementById("lampboard");
+    board.innerHTML = "";
+    for (const ch of ALPHABET) {
+      const div = document.createElement("div");
+      div.className = "lamp";
+      div.id = "lamp_" + ch;
+      div.textContent = ch;
+      board.appendChild(div);
+    }
+  }
+
+  function highlightCircuitTrace(trace) {
+    document.querySelectorAll(".lamp").forEach((el) => el.classList.remove("glow", "input-key"));
+    const nodes = ["nodeKey", "nodePlugIn", "nodeR3", "nodeR2", "nodeR1", "nodeRef", "nodeLamp"];
+    nodes.forEach((id) => document.getElementById(id).classList.remove("lit", "lamp-lit"));
+
+    if (!trace) {
+      ["valKey", "valPlugIn", "valR3", "valR2", "valR1", "valRef", "valLamp"].forEach((id) => {
+        document.getElementById(id).textContent = "-";
+      });
+      return;
+    }
+
+    document.getElementById("valKey").textContent = trace.key;
+    document.getElementById("valPlugIn").textContent = trace.plugIn;
+    document.getElementById("valR3").textContent = trace.r3;
+    document.getElementById("valR2").textContent = trace.r2;
+    document.getElementById("valR1").textContent = trace.r1;
+    document.getElementById("valRef").textContent = trace.ref;
+    document.getElementById("valLamp").textContent = trace.lamp;
+
+    nodes.forEach((id) => document.getElementById(id).classList.add("lit"));
+    document.getElementById("nodeLamp").classList.add("lamp-lit");
+
+    const inLamp = document.getElementById("lamp_" + trace.key);
+    const outLamp = document.getElementById("lamp_" + trace.lamp);
+    if (inLamp) inLamp.classList.add("input-key");
+    if (outLamp) outLamp.classList.add("glow");
+
+    document.getElementById("liveRotorState").textContent = `Posisi Rotor Saat Ini: [ ${trace.rotorsLabel} ]`;
+  }
+
+  function getConfig() {
+    const plain = (document.getElementById("message").value.toUpperCase().trim() || "SERANGAN UBOAT");
+    const types = {
+      L: document.getElementById("rotorTypeL").value,
+      M: document.getElementById("rotorTypeM").value,
+      R: document.getElementById("rotorTypeR").value
+    };
+    const plugMap = parsePlugboard(document.getElementById("plugPairs").value);
+    return { plain, types, plugMap };
+  }
+
+  function updateRotorDisplays(posObj = rotorPos) {
+    const lCh = ALPHABET[posObj.L];
+    const mCh = ALPHABET[posObj.M];
+    const rCh = ALPHABET[posObj.R];
+    document.getElementById("winL").textContent = lCh;
+    document.getElementById("winM").textContent = mCh;
+    document.getElementById("winR").textContent = rCh;
+
+    const { types } = getConfig();
+    document.getElementById("keySummaryBadge").textContent = `ROTOR: ${types.L}-${types.M}-${types.R} [${lCh}${mCh}${rCh}]`;
+    document.getElementById("liveRotorState").textContent = `Posisi Rotor Saat Ini: [ ${lCh} - ${mCh} - ${rCh} ]`;
+  }
+
+  function nudgeRotor(slot, delta) {
+    rotorPos[slot] = (rotorPos[slot] + delta + 26) % 26;
+    playMechanicalClack();
+    updateRotorDisplays(rotorPos);
+  }
+
+  function setPreset(text) {
+    document.getElementById("message").value = text;
+    onConfigChanged();
+  }
+
+  function onConfigChanged() {
+    updateRotorDisplays(rotorPos);
+  }
+
+  function setSpeed(ms) {
+    stepDuration = ms;
+    document.getElementById("spdSlow").classList.toggle("active", ms === 3600);
+    document.getElementById("spdNormal").classList.toggle("active", ms === 2500);
+    document.getElementById("spdFast").classList.toggle("active", ms === 1300);
+  }
+
+  // ============================================================================
+  // 5. DRAMATIC DOSSIER CARDS & SVG PACKET ANIMATION
+  // ============================================================================
+  function lockDossierCard(cardId, badgeId, sealId, codeId, stampId, badgeText, sealText) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+    const stamp = document.getElementById(stampId);
+
+    card.classList.add("locked");
+    card.classList.remove("reveal-pop", "active-gold");
+    badge.textContent = badgeText;
+    seal.style.display = "flex";
+    seal.textContent = sealText;
+    code.style.display = "none";
+    code.textContent = "";
+    code.classList.remove("typing-cursor");
+    stamp.classList.remove("stamped");
+  }
+
+  function unlockDossierCard(cardId, badgeId, sealId, codeId, badgeText, highlightGold = false) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+
+    const wasLocked = card.classList.contains("locked");
+    card.classList.remove("locked");
+    if (highlightGold) card.classList.add("active-gold");
+
+    if (wasLocked) {
+      card.classList.remove("reveal-pop");
+      void card.offsetWidth;
+      card.classList.add("reveal-pop");
+    }
+
+    badge.textContent = badgeText;
+    seal.style.display = "none";
+    code.style.display = "block";
+    return code;
+  }
+
+  function animateEnigmaTyping(traces, targetCodeEl, stampId, durationMs, isDecrypt = false) {
+    if (charStepTimer) {
+      clearInterval(charStepTimer);
+      charStepTimer = null;
+    }
+
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    targetCodeEl.classList.add("typing-cursor");
+    targetCodeEl.textContent = "";
+
+    let idx = 0;
+    const interval = Math.max(45, Math.floor(durationMs / Math.max(1, traces.length)));
+
+    charStepTimer = setInterval(() => {
+      if (idx >= traces.length) {
+        clearInterval(charStepTimer);
+        charStepTimer = null;
+        targetCodeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        if (isDecrypt) playSuccessChime();
+        return;
+      }
+
+      const item = traces[idx];
+      targetCodeEl.textContent += item.outChar;
+
+      if (item.trace) {
+        highlightCircuitTrace(item.trace);
+        const [l, m, r] = item.trace.rotorsLabel.split("-");
+        updateRotorDisplays({
+          L: ALPHABET.indexOf(l),
+          M: ALPHABET.indexOf(m),
+          R: ALPHABET.indexOf(r)
+        });
+        playMechanicalClack();
+      }
+      idx++;
+    }, interval);
+  }
+
+  function animateTypewriterPlain(codeEl, text, stampId, durationMs) {
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    codeEl.classList.add("typing-cursor");
+    codeEl.textContent = "";
+
+    let idx = 0;
+    const interval = Math.max(25, Math.floor(durationMs / Math.max(1, text.length)));
+    docTextTimer = setInterval(() => {
+      if (idx >= text.length) {
+        clearInterval(docTextTimer);
+        docTextTimer = null;
+        codeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        return;
+      }
+      codeEl.textContent += text[idx];
+      idx++;
+    }, interval);
+  }
+
+  function highlightStation(station) {
+    document.getElementById("senderPlate").setAttribute("stroke", station === "sender" ? "#e2b866" : "#536570");
+    document.getElementById("senderPlate").setAttribute("stroke-width", station === "sender" ? "2.4" : "1.4");
+    document.getElementById("enemyPlate").setAttribute("stroke", station === "enemy" ? "#e06356" : "#6b4a48");
+    document.getElementById("enemyPlate").setAttribute("stroke-width", station === "enemy" ? "2.4" : "1.4");
+    document.getElementById("receiverPlate").setAttribute("stroke", station === "receiver" ? "#65c98a" : "#4d6b5c");
+    document.getElementById("receiverPlate").setAttribute("stroke-width", station === "receiver" ? "2.4" : "1.4");
+  }
+
+  function animatePacketAcrossSea(cipherText, durationMs) {
+    if (packetAnimFrame) cancelAnimationFrame(packetAnimFrame);
+    const packet = document.getElementById("signalPacket");
+    const interceptPkt = document.getElementById("interceptPacket");
+    const sceneBox = document.getElementById("sceneBox");
+
+    document.getElementById("packetText").textContent = (cipherText.replace(/\s+/g, "").slice(0, 6) || "ENIGMA") + "…";
+    packet.setAttribute("opacity", "1");
+    interceptPkt.setAttribute("opacity", "0");
+    sceneBox.classList.add("tx-active");
+
+    const startTime = performance.now();
+    const p0 = { x: 118, y: 112 };
+    const p1 = { x: 400, y: 18 };
+    const p2 = { x: 682, y: 112 };
+
+    function frame(now) {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const inv = 1 - t;
+      const x = inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x;
+      const y = inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y;
+      packet.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+
+      if (t >= 0.48) {
+        const dropP = Math.min(1, (t - 0.48) / 0.45);
+        interceptPkt.setAttribute("opacity", (1 - dropP * 0.25).toFixed(2));
+        interceptPkt.setAttribute("transform", `translate(400, ${(66 + dropP * 68).toFixed(1)})`);
+      }
+
+      if (t < 1) {
+        packetAnimFrame = requestAnimationFrame(frame);
+      } else {
+        packet.setAttribute("opacity", "0");
+        setTimeout(() => interceptPkt.setAttribute("opacity", "0"), 600);
+      }
+    }
+    packetAnimFrame = requestAnimationFrame(frame);
+  }
+
+  // ============================================================================
+  // 6. MISSION TIMELINE (6 BEATS -> 4 STAGES)
+  // ============================================================================
+  function setStepPills(stageIdx) {
+    document.querySelectorAll("#steps .step").forEach((btn, idx) => {
+      btn.classList.toggle("on", idx === stageIdx);
+      btn.classList.toggle("done", idx < stageIdx);
+    });
+  }
+
+  function applyNarrativeBeat(beat) {
+    const { plain, types, plugMap } = getConfig();
+    const encResult = runEnigmaString(plain, rotorPos, types, plugMap);
+    const cipher = encResult.output;
+    // Symmetrical decryption runs ciphertext through the exact same starting rotor positions!
+    const decResult = runEnigmaString(cipher, rotorPos, types, plugMap);
+    const decoded = decResult.output;
+
+    const statusEl = document.getElementById("status");
+    const lessonEl = document.getElementById("lesson");
+    const sceneBox = document.getElementById("sceneBox");
+    statusEl.className = "status";
+    ["cardPlain", "cardCipher", "cardEnemy", "cardReceiver"].forEach((id) => {
+      document.getElementById(id).classList.remove("active-gold");
+    });
+    currentStepIndex = beat;
+
+    const startKeyCode = `${ALPHABET[rotorPos.L]}${ALPHABET[rotorPos.M]}${ALPHABET[rotorPos.R]}`;
+
+    if (beat === 0) {
+      // Stage 1: Plaintext revealed at Sender HQ
+      setStepPills(0);
+      highlightStation("sender");
+      sceneBox.classList.remove("tx-active");
+      updateRotorDisplays(rotorPos);
+      highlightCircuitTrace(null);
+
+      lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⚙️ Menunggu ketukan tombol & putaran 3 rotor...");
+      lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Antena radio memindai gelombang pendek...");
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERSANDI ENIGMA ] — Menunggu kunci rotor...");
+
+      const plainCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI TERBUKA", true);
+      animateTypewriterPlain(plainCode, plain, "stampPlain", Math.min(1200, stepDuration * 0.55));
+
+      statusEl.innerHTML = `<span>🪖 <strong>Tahap 1 (Pesan Asli &amp; Kunci Harian):</strong> Operator mengatur 3 rotor ke posisi awal <strong>[${startKeyCode}]</strong> dan mengetik perintah asli.</span>`;
+    } else if (beat === 1) {
+      // Stage 2: Mechanical Rotor Stepping & Lampboard Encryption
+      setStepPills(1);
+      highlightStation("sender");
+      document.getElementById("circuitModeLabel").textContent = "Sirkuit Enkripsi Aktif (Rotor Berputar Tiap Huruf)";
+
+      const pCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI", false);
+      pCode.textContent = plain;
+      document.getElementById("stampPlain").classList.add("stamped");
+
+      const cipherCode = unlockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "⚙️ ENIGMA AKTIF", true);
+      animateEnigmaTyping(encResult.traces, cipherCode, "stampCipher", Math.min(1650, stepDuration * 0.72), false);
+
+      statusEl.innerHTML = `<span>⚙️ <strong>Tahap 2 (Enkripsi Polialfabetik):</strong> Setiap ketukan tombol memutar rotor kanan dan menyalakan lampu huruf sandi pada <em>Lampboard</em>!</span>`;
+    } else if (beat === 2) {
+      // Stage 3A: Radio Transmission & Enemy Interception
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+      animatePacketAcrossSea(cipher, Math.min(1950, stepDuration * 0.85));
+
+      const pCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI", false);
+      pCode.textContent = plain;
+      document.getElementById("stampPlain").classList.add("stamped");
+      const cCode = unlockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "⚙️ TERSANDI", false);
+      cCode.textContent = cipher;
+      document.getElementById("stampCipher").classList.add("stamped");
+
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", `🔐 Sinyal sandi diterima: "${cipher.slice(0, 14)}…" — Setel rotor ke [${startKeyCode}]!`);
+
+      const enemyCode = unlockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "🚨 SINYAL DISADAP!", false);
+      enemyCode.textContent = cipher;
+      document.getElementById("stampEnemy").classList.add("stamped");
+
+      statusEl.innerHTML = `<span>📡 <strong>Tahap 3 (Penyadapan Udara):</strong> Stasiun penyadap menangkap teks sandi <code>${cipher}</code>. Karena rotor terus berputar, frekuensi huruf tampak acak!</span>`;
+      playMorseBurst();
+    } else if (beat === 3) {
+      // Stage 3B: Cryptanalysis difficulty
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+      statusEl.innerHTML = `<span>🕵️ <strong>Tantangan Kriptanalisis:</strong> Ada ~158 quintiliun konfigurasi rotor &amp; <em>plugboard</em>. Penyadap tidak bisa menebaknya secara manual!</span>`;
+      lessonEl.innerHTML = `⚠️ <strong>Fakta Sejarah:</strong> Di Bletchley Park, tim yang dipimpin <strong>Alan Turing</strong> merancang mesin elektromekanis <em>Bombe</em> untuk mencari posisi rotor harian Enigma secara otomatis.`;
+    } else if (beat === 4) {
+      // Stage 4A: Symmetrical Decryption at Receiver using the exact same initial rotor positions
+      setStepPills(3);
+      highlightStation("receiver");
+      sceneBox.classList.remove("tx-active");
+      document.getElementById("circuitModeLabel").textContent = `Sirkuit Dekripsi Simetris (Rotor Direset ke [${startKeyCode}])`;
+
+      const receiverCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "🔓 DEKRIPSI ROTOR...", false);
+      animateEnigmaTyping(decResult.traces, receiverCode, "stampReceiver", Math.min(1650, stepDuration * 0.72), true);
+
+      statusEl.innerHTML = `<span>🚢 <strong>Tahap 4 (Dekripsi Simetris di Penerima):</strong> Operator penerima menyetel rotor ke kunci harian <strong>[${startKeyCode}]</strong> dan mengetik <em>ciphertext</em> — pesan asli langsung menyala!</span>`;
+    } else if (beat === 5) {
+      // Stage 4B: Mission Complete
+      setStepPills(3);
+      highlightStation("receiver");
+      statusEl.classList.add("success-mode");
+
+      // Restore rotor display back to starting key for clean reference
+      updateRotorDisplays(rotorPos);
+      const receiverCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "✅ DITERIMA · TERBUKA", false);
+      receiverCode.textContent = decoded;
+      document.getElementById("stampReceiver").classList.add("stamped");
+
+      statusEl.innerHTML = `<span>✅ <strong>Misi Enigma Selesai:</strong> Berkat sifat resiprokal <em>Reflector</em>, pesan asli <strong>“${decoded}”</strong> berhasil dipulihkan 100% akurat!</span>`;
+      lessonEl.innerHTML = `💡 <strong>Kesimpulan DKS:</strong> Enigma membuktikan pentingnya <strong>enkripsi polialfabetik</strong> (kunci berubah setiap karakter) serta kerahasiaan distribusi kunci harian.`;
+    }
+  }
+
+  function startMission() {
+    stopTimers();
+    let beat = 0;
+    applyNarrativeBeat(beat);
+    missionTimer = setInterval(() => {
+      beat++;
+      if (beat > 5) {
+        stopTimers();
+        return;
+      }
+      applyNarrativeBeat(beat);
+    }, stepDuration);
+  }
+
+  function stepForward() {
+    stopTimers();
+    const nextBeat = currentStepIndex < 5 ? currentStepIndex + 1 : 0;
+    applyNarrativeBeat(nextBeat);
+  }
+
+  function jumpToStage(stageIdx) {
+    stopTimers();
+    const map = [0, 1, 2, 4];
+    applyNarrativeBeat(map[stageIdx] ?? 0);
+  }
+
+  function resetMission() {
+    stopTimers();
+    currentStepIndex = -1;
+    document.getElementById("sceneBox").classList.remove("tx-active");
+    document.getElementById("signalPacket").setAttribute("opacity", "0");
+    document.getElementById("interceptPacket").setAttribute("opacity", "0");
+    document.getElementById("circuitModeLabel").textContent = "Sirkuit Listrik Enigma (Siap Ketik)";
+
+    highlightStation("none");
+    setStepPills(0);
+    updateRotorDisplays(rotorPos);
+    highlightCircuitTrace(null);
+
+    lockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "stampPlain", "🔒 MENUNGGU", "🔒 Menunggu operator menyiapkan perintah...");
+    lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⚙️ Menunggu ketukan tombol & putaran 3 rotor...");
+    lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Antena radio memindai gelombang pendek...");
+    lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERSANDI ENIGMA ] — Menunggu kunci rotor...");
+
+    const statusEl = document.getElementById("status");
+    statusEl.className = "status";
+    statusEl.innerHTML = `<span>🎙️ Mesin Enigma siap pada posisi rotor awal. Tekan <strong>“Jalankan Misi Enigma”</strong> untuk melihat proses dari Pesan Asli hingga Diterima Terbuka.</span>`;
+  }
+
+  function stopTimers() {
+    if (missionTimer) { clearInterval(missionTimer); missionTimer = null; }
+    if (charStepTimer) { clearInterval(charStepTimer); charStepTimer = null; }
+    if (docTextTimer) { clearInterval(docTextTimer); docTextTimer = null; }
+    if (packetAnimFrame) { cancelAnimationFrame(packetAnimFrame); packetAnimFrame = null; }
+  }
+
+  // ============================================================================
+  // 7. POLYALPHABETIC PROOF LAB
+  // ============================================================================
+  function runPolyalphabeticTest() {
+    const { types, plugMap } = getConfig();
+    const sample = "AAAAAAAAAA";
+    const res = runEnigmaString(sample, rotorPos, types, plugMap);
+    const startCode = `${ALPHABET[rotorPos.L]}${ALPHABET[rotorPos.M]}${ALPHABET[rotorPos.R]}`;
+
+    playMechanicalClack();
+    const outBox = document.getElementById("polyOutput");
+    outBox.innerHTML = `
+      <div><strong>Posisi Rotor Awal:</strong> [${startCode}] (${types.L}-${types.M}-${types.R})</div>
+      <div><strong>Input Kembar (10× A):</strong> <code>${sample}</code></div>
+      <div style="color:#ffcf56; margin-top:4px;"><strong>Hasil Sandi Enigma:</strong> <code>${res.output}</code></div>
+      <div style="color:#9eb0b5; font-size:0.76rem; margin-top:5px;">
+        Perhatikan: 10 huruf <strong>A</strong> yang identik berubah menjadi 10 huruf sandi berbeda karena rotor terus bergeser setiap langkah!
+      </div>
+    `;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    buildLampboard();
+    resetMission();
+  });
+</script>
+</body>
+</html>

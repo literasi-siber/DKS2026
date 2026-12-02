@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operasi Vigenère — Simulasi Sandi Kata Kunci Masa Perang</title>
+<style>
+  :root {
+    --night: #0d161d;
+    --panel: #16232b;
+    --panel-alt: #1d2e38;
+    --border: #3a4e57;
+    --brass: #e3bd70;
+    --brass-dim: rgba(227, 189, 112, 0.2);
+    --red: #df695b;
+    --green: #6ec48b;
+    --paper: #ece2ca;
+    --paper-dark: #dfd2b5;
+    --ink: #1e2a27;
+    --text: #eae6da;
+    --muted: #a6b5b0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #182934 0%, var(--night) 66%);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(227, 189, 112, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(227, 189, 112, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 16px 42px;
+  }
+
+  /* Header */
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(227, 189, 112, 0.22);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .kicker {
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kicker::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.75rem, 3.8vw, 2.6rem);
+    margin: 4px 0 0;
+    color: #f6edd5;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    border: 1px solid #7d6d48;
+    background: rgba(227, 189, 112, 0.14);
+    color: #f0dfb5;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  .audio-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .audio-btn:hover {
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+
+  .audio-btn.active {
+    border-color: var(--green);
+    background: rgba(110, 196, 139, 0.16);
+    color: #bdf4cf;
+  }
+
+  .intro {
+    max-width: 900px;
+    color: #c7d1ce;
+    margin: 0 0 18px;
+    font-size: 0.95rem;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .box {
+    background: linear-gradient(180deg, rgba(29, 46, 56, 0.9), rgba(18, 29, 36, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+  }
+
+  h2 {
+    font-size: 1.05rem;
+    color: #f4e8c9;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 5px;
+    color: #dcd7c8;
+    font-weight: 650;
+    font-size: 0.87rem;
+  }
+
+  textarea, input[type="text"] {
+    width: 100%;
+    border-radius: 9px;
+    border: 1px solid #697876;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 10px 11px;
+    font: 700 0.94rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    text-transform: uppercase;
+  }
+
+  textarea {
+    min-height: 68px;
+    resize: vertical;
+  }
+
+  button:focus, input:focus, textarea:focus {
+    outline: 3px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .preset-chip {
+    background: rgba(227, 189, 112, 0.12);
+    border: 1px solid rgba(227, 189, 112, 0.34);
+    color: #eadbb7;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-chip:hover {
+    background: rgba(227, 189, 112, 0.26);
+    border-color: var(--brass);
+  }
+
+  .key-legend {
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #0e171e;
+    border: 1px solid #33454f;
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: #b8c9cf;
+  }
+
+  .key-legend strong {
+    color: var(--brass);
+  }
+
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-primary {
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ebd08e, #cfa857);
+    color: #182220;
+    box-shadow: 0 4px 14px rgba(227, 189, 112, 0.3);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    border: 1px solid #5a6d6b;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-weight: 700;
+    font-size: 0.84rem;
+    cursor: pointer;
+    background: #273840;
+    color: #f0e8d7;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--brass);
+    background: #324752;
+  }
+
+  .speed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 7px 10px;
+    background: rgba(13, 22, 29, 0.55);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .speed-toggle {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .speed-toggle button {
+    border: 1px solid #4c5e61;
+    background: transparent;
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-toggle button.active {
+    background: var(--brass);
+    color: #182220;
+    border-color: var(--brass);
+  }
+
+  .small {
+    color: var(--muted);
+    font-size: 0.83rem;
+    line-height: 1.5;
+  }
+
+  /* Right Stage */
+  .scene {
+    background: linear-gradient(180deg, #0d1922 0%, #162833 62%, #1a2620 100%);
+    border: 1px solid #475c5b;
+    border-radius: 14px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .svg-stage-wrap {
+    width: 100%;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid rgba(227, 189, 112, 0.24);
+    background: #0b151c;
+  }
+
+  #battlefieldSvg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 245px;
+  }
+
+  @keyframes pulseRing {
+    0% { r: 6; opacity: 0.9; stroke-width: 2.4; }
+    100% { r: 42; opacity: 0; stroke-width: 0.5; }
+  }
+
+  @keyframes signalDash {
+    to { stroke-dashoffset: -48; }
+  }
+
+  .radio-wave { opacity: 0; }
+  .scene.tx-active .radio-wave-1 { opacity: 1; animation: pulseRing 1.4s ease-out infinite; }
+  .scene.tx-active .radio-wave-2 { opacity: 1; animation: pulseRing 1.4s ease-out 0.45s infinite; }
+
+  .signal-arc {
+    stroke-dasharray: 8 8;
+    opacity: 0.22;
+    transition: opacity 0.3s;
+  }
+
+  .scene.tx-active .signal-arc {
+    opacity: 0.88;
+    animation: signalDash 1.2s linear infinite;
+  }
+
+  /* Vigenère Key Alignment Strip */
+  .vigenere-strip {
+    margin-top: 12px;
+    background: rgba(12, 20, 26, 0.9);
+    border: 1px solid #3c4f54;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .strip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .strip-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    font-weight: 800;
+  }
+
+  .strip-formula {
+    font-size: 0.78rem;
+    font-family: ui-monospace, monospace;
+    background: rgba(227, 189, 112, 0.14);
+    color: #f4e1b2;
+    padding: 2px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(227, 189, 112, 0.3);
+  }
+
+  .vig-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 74px;
+    align-items: center;
+  }
+
+  .vig-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #192831;
+    border: 1px solid #3c4f58;
+    border-radius: 7px;
+    padding: 4px 6px;
+    min-width: 30px;
+    font-family: ui-monospace, monospace;
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .vig-cell.space {
+    background: transparent;
+    border-color: transparent;
+    min-width: 11px;
+  }
+
+  .vig-cell .p-let {
+    font-size: 0.76rem;
+    color: #c2d0d4;
+  }
+
+  .vig-cell .k-let {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--brass);
+    background: rgba(227, 189, 112, 0.14);
+    border-radius: 3px;
+    padding: 0 3px;
+    margin: 1px 0;
+  }
+
+  .vig-cell .c-let {
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: #f6e7c1;
+  }
+
+  .vig-cell.active-step {
+    transform: translateY(-3px) scale(1.08);
+    border-color: var(--brass);
+    background: #2f4038;
+    box-shadow: 0 4px 12px rgba(227, 189, 112, 0.28);
+  }
+
+  .vig-cell.decoded-step {
+    border-color: var(--green);
+    background: rgba(110, 196, 139, 0.18);
+  }
+
+  .vig-cell.decoded-step .c-let {
+    color: #9ff2ba;
+  }
+
+  /* Status Banner */
+  .status {
+    margin-top: 12px;
+    background: #0f191f;
+    border-left: 4px solid var(--brass);
+    border-top: 1px solid #334446;
+    border-right: 1px solid #334446;
+    border-bottom: 1px solid #334446;
+    border-radius: 9px;
+    padding: 11px 14px;
+    min-height: 52px;
+    color: #f1ead6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-left-color 0.3s, background 0.3s;
+  }
+
+  .status.alert-mode {
+    border-left-color: var(--red);
+    background: #211517;
+  }
+
+  .status.success-mode {
+    border-left-color: var(--green);
+    background: #13211b;
+  }
+
+  /* 4 Progressive Dossier Cards */
+  .transcript {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .paper {
+    background: linear-gradient(180deg, var(--paper), var(--paper-dark));
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-height: 98px;
+    border: 1.5px solid #b5a788;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+
+  .paper.locked {
+    background: linear-gradient(180deg, #16232a, #111b21);
+    color: #7d8e8a;
+    border: 1.5px dashed #3d4f52;
+    box-shadow: none;
+  }
+
+  .paper.locked strong {
+    color: #7d8e8a;
+  }
+
+  .seal-overlay {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    font-family: ui-monospace, monospace;
+    color: #8ea09c;
+  }
+
+  .paper.reveal-pop {
+    animation: dossierPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes dossierPop {
+    0% { transform: scale(0.95) translateY(6px); opacity: 0.4; }
+    60% { transform: scale(1.015) translateY(-2px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .paper.active-gold {
+    border-color: var(--brass);
+    box-shadow: 0 0 0 2px rgba(227, 189, 112, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .paper.enemy-paper:not(.locked) {
+    background: linear-gradient(180deg, #eedad5, #e0c3bc);
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(223, 105, 91, 0.35), 0 10px 24px rgba(140, 35, 25, 0.25);
+  }
+
+  .paper.receiver-paper:not(.locked) {
+    background: linear-gradient(180deg, #dcf0e1, #c6e2cc);
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(110, 196, 139, 0.4), 0 10px 24px rgba(32, 110, 62, 0.28);
+  }
+
+  .paper strong {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    color: #4c543e;
+  }
+
+  .paper.enemy-paper:not(.locked) strong { color: #7c2d25; }
+  .paper.receiver-paper:not(.locked) strong { color: #215730; }
+
+  .paper code {
+    font: 800 0.98rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    overflow-wrap: anywhere;
+    display: block;
+    line-height: 1.45;
+  }
+
+  .doc-stamp {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font: 900 0.68rem ui-monospace, monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transform: rotate(-1.5deg);
+    opacity: 0;
+  }
+
+  .doc-stamp.stamped {
+    opacity: 0.92;
+    animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes stampSlam {
+    0% { transform: scale(2.1) rotate(-8deg); opacity: 0; }
+    70% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-1.5deg); opacity: 0.92; }
+  }
+
+  .stamp-secret { color: #8b3a2b; }
+  .stamp-cipher { color: #4d5634; }
+  .stamp-denied { color: #a82419; background: rgba(223, 105, 91, 0.14); }
+  .stamp-success { color: #1b6932; background: rgba(110, 196, 139, 0.2); }
+
+  .typing-cursor::after {
+    content: "▌";
+    color: #b03a2e;
+    animation: blinkCursor 0.65s steps(2) infinite;
+    margin-left: 2px;
+  }
+
+  @keyframes blinkCursor {
+    50% { opacity: 0; }
+  }
+
+  /* 4-Stage Timeline */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .step {
+    font-size: 0.76rem;
+    border-radius: 8px;
+    padding: 7px 9px;
+    background: #243338;
+    border: 1px solid #3c4d4f;
+    color: #aebcb5;
+    text-align: center;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .step:hover { border-color: var(--brass); }
+
+  .step.on {
+    background: var(--brass);
+    color: #182321;
+    border-color: var(--brass);
+    font-weight: 800;
+  }
+
+  .step.done {
+    background: rgba(110, 196, 139, 0.16);
+    border-color: rgba(110, 196, 139, 0.45);
+    color: #bce8c9;
+  }
+
+  .callout {
+    color: #d6ddd4;
+    font-size: 0.87rem;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(120, 132, 90, 0.15);
+    border: 1px solid rgba(120, 132, 90, 0.35);
+    border-radius: 9px;
+  }
+
+  /* Bottom Section: Tabula Recta Lookup & Explanation */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  .lookup-card {
+    background: #0e171e;
+    border: 1px solid #3c5059;
+    border-radius: 11px;
+    padding: 12px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.84rem;
+  }
+
+  .lookup-formula {
+    margin-top: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: rgba(227, 189, 112, 0.11);
+    border: 1px solid rgba(227, 189, 112, 0.3);
+    color: #f6e6be;
+    line-height: 1.5;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 0.87rem;
+  }
+
+  td, th {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #344649;
+  }
+
+  th {
+    color: var(--brass);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 920px) {
+    .layout, .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .transcript { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Top Header -->
+  <div class="top">
+    <div>
+      <div class="kicker">Simulasi Sejarah Kriptografi · Sandi Polialfabetik Kata Kunci</div>
+      <h1>Operasi Vigenère</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="audio-btn" id="audioToggle" onclick="toggleAudio()" aria-pressed="false">
+        🔇 Suara Radio: Mati
+      </button>
+      <span class="badge">MODE EDUKASI · VIGENÈRE CIPHER</span>
+    </div>
+  </div>
+
+  <p class="intro">
+    Dikembangkan oleh Blaise de Vigenère pada abad ke-16 (dan dijuluki <em>le chiffre indéchiffrable</em> selama berabad-abad), <strong>Sandi Vigenère</strong> menggunakan <strong>kata kunci berulang</strong> sehingga setiap huruf pesan digeser dengan nilai berbeda sesuai huruf kunci di posisinya.
+  </p>
+
+  <!-- Main Workspace -->
+  <div class="layout">
+    <!-- Left Operator Controls -->
+    <aside class="box">
+      <h2>📻 Meja Operator Vigenère</h2>
+
+      <label for="message">Pesan asli (Plaintext)</label>
+      <textarea id="message" maxlength="60" oninput="onConfigChanged()">PASUKAN BERGERAK SAAT FAJAR</textarea>
+
+      <div class="presets" aria-label="Contoh pesan Vigenère">
+        <button type="button" class="preset-chip" onclick="setPreset('PASUKAN BERGERAK SAAT FAJAR', 'MERDEKA')">Fajar (MERDEKA)</button>
+        <button type="button" class="preset-chip" onclick="setPreset('PERTAHANAN SEKTOR TIMUR', 'GARUDA')">Sektor Timur</button>
+        <button type="button" class="preset-chip" onclick="setPreset('AAAA AAAA', 'KUNCI')">Uji Huruf Kembar</button>
+      </div>
+
+      <label for="keyword">Kata kunci rahasia (Huruf A–Z)</label>
+      <input type="text" id="keyword" value="MERDEKA" maxlength="16" oninput="onConfigChanged()">
+
+      <div class="key-legend" id="keyStreamPreview">
+        Kunci berulang: <strong>M-E-R-D-E-K-A...</strong>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-primary" onclick="startMission()">▶ Jalankan Misi Vigenère</button>
+        <button type="button" class="btn-secondary" onclick="stepForward()">⏭ Langkah Berikut</button>
+        <button type="button" class="btn-secondary" onclick="resetMission()">↺ Ulangi Misi</button>
+      </div>
+
+      <div class="speed-bar">
+        <span>Tempo animasi:</span>
+        <div class="speed-toggle">
+          <button type="button" id="spdSlow" onclick="setSpeed(3600)">Dramatis</button>
+          <button type="button" id="spdNormal" class="active" onclick="setSpeed(2500)">Normal</button>
+          <button type="button" id="spdFast" onclick="setSpeed(1300)">Cepat</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:16px">🔑 Cara Kerja Vigenère</h2>
+      <p class="small" style="margin:0">
+        Setiap huruf kata kunci bernilai geser <code>A=0, B=1, C=2, ..., Z=25</code>. Misalnya huruf kunci <strong>E</strong> menggeser huruf sebanyak <strong>+4</strong>, sedangkan <strong>R</strong> menggeser sebanyak <strong>+17</strong>.
+      </p>
+    </aside>
+
+    <!-- Right Tactical Stage -->
+    <section class="box">
+      <h2>
+        <span>📡 Jalur Komunikasi Radio Medan Tempur</span>
+        <span style="font-size:0.78rem; color:var(--brass); font-family:ui-monospace,monospace;" id="keyBadge">KUNCI: MERDEKA</span>
+      </h2>
+
+      <div class="scene" id="sceneBox">
+        <!-- Battlefield SVG -->
+        <div class="svg-stage-wrap">
+          <svg id="battlefieldSvg" viewBox="0 0 800 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jalur komunikasi radio antara Markas Pengirim, Penyadap Musuh, dan Pos Penerima">
+            <defs>
+              <linearGradient id="skyV" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#09131c"/>
+                <stop offset="65%" stop-color="#152a36"/>
+                <stop offset="100%" stop-color="#1e312e"/>
+              </linearGradient>
+              <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <rect width="800" height="235" fill="url(#skyV)"/>
+            <path d="M0,178 Q180,132 360,168 T800,160 L800,235 L0,235 Z" fill="#13221e"/>
+
+            <path class="signal-arc" d="M 118 112 Q 400 18 682 112" fill="none" stroke="#e3bd70" stroke-width="2.5"/>
+            <path class="signal-arc" d="M 400 66 L 400 148" fill="none" stroke="#df695b" stroke-width="2.1"/>
+
+            <circle class="radio-wave radio-wave-1" cx="118" cy="112" r="8" fill="none" stroke="#e3bd70"/>
+            <circle class="radio-wave radio-wave-2" cx="118" cy="112" r="8" fill="none" stroke="#e3bd70"/>
+
+            <!-- Sender -->
+            <g>
+              <line x1="118" y1="112" x2="118" y2="162" stroke="#cbbd99" stroke-width="2.8"/>
+              <circle cx="118" cy="110" r="4.5" fill="#e3bd70"/>
+              <polygon points="56,192 70,162 166,162 180,192" fill="#3a473b" stroke="#687865" stroke-width="1.8"/>
+              <rect id="senderPlate" x="34" y="197" width="168" height="29" rx="7" fill="#132026" stroke="#53655f" stroke-width="1.4"/>
+              <text x="118" y="210" text-anchor="middle" fill="#f5e7c4" font-size="10" font-weight="800">1. MARKAS PENGIRIM</text>
+              <text x="118" y="221" text-anchor="middle" fill="#b4c2ba" font-size="8.3">Operator + Kata Kunci</text>
+            </g>
+
+            <!-- Enemy Interceptor -->
+            <g>
+              <line x1="400" y1="148" x2="400" y2="168" stroke="#9ea8a2" stroke-width="2.6"/>
+              <path d="M382,138 Q400,154 418,138" fill="none" stroke="#df695b" stroke-width="2.8" stroke-linecap="round"/>
+              <polygon points="354,192 372,168 428,168 446,192" fill="#3b2c2d" stroke="#8c5853" stroke-width="1.6"/>
+              <rect id="enemyPlate" x="314" y="197" width="172" height="29" rx="7" fill="#1d1517" stroke="#6f4d4b" stroke-width="1.4"/>
+              <text x="400" y="210" text-anchor="middle" fill="#f7cfc9" font-size="10" font-weight="800">2. PENYADAP MUSUH</text>
+              <text x="400" y="221" text-anchor="middle" fill="#c79e99" font-size="8.3">Menangkap Sinyal Udara</text>
+            </g>
+
+            <!-- Receiver -->
+            <g>
+              <line x1="682" y1="112" x2="682" y2="162" stroke="#cbbd99" stroke-width="2.8"/>
+              <circle cx="682" cy="110" r="4.5" fill="#6ec48b"/>
+              <polygon points="624,192 682,158 740,192" fill="#2e4438" stroke="#688773" stroke-width="1.8"/>
+              <rect id="receiverPlate" x="598" y="197" width="168" height="29" rx="7" fill="#132026" stroke="#536e5e" stroke-width="1.4"/>
+              <text x="682" y="210" text-anchor="middle" fill="#dff5e5" font-size="10" font-weight="800">3. POS PENERIMA</text>
+              <text x="682" y="221" text-anchor="middle" fill="#a8c9b2" font-size="8.3">Kata Kunci Sama</text>
+            </g>
+
+            <!-- Flying Packet -->
+            <g id="signalPacket" opacity="0" transform="translate(118, 112)">
+              <rect x="-36" y="-14" width="72" height="22" rx="11" fill="#e3bd70" stroke="#fff5d6" stroke-width="1.8" filter="url(#glowGold)"/>
+              <text id="packetText" x="0" y="1" text-anchor="middle" fill="#182220" font-size="9" font-weight="900" font-family="ui-monospace, monospace">BVWMO…</text>
+            </g>
+
+            <!-- Intercepted Packet -->
+            <g id="interceptPacket" opacity="0" transform="translate(400, 66)">
+              <rect x="-30" y="-11" width="60" height="19" rx="9" fill="#df695b" stroke="#ffd8d3" stroke-width="1.5"/>
+              <text x="0" y="1" text-anchor="middle" fill="#fff" font-size="8" font-weight="800" font-family="ui-monospace, monospace">SADAP!</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Vigenère Key-to-Plaintext Alignment Strip -->
+        <div class="vigenere-strip">
+          <div class="strip-header">
+            <span class="strip-title" id="stripTitle">Pemetaan Huruf Asli × Kata Kunci Berulang</span>
+            <span class="strip-formula" id="stripFormula">Cᵢ = (Pᵢ + Kᵢ) mod 26</span>
+          </div>
+          <div class="vig-tiles" id="vigTiles" aria-live="polite"></div>
+        </div>
+
+        <!-- Narrative Status Banner -->
+        <div class="status" id="status" aria-live="polite">
+          <span>🎙️ Semua dokumen arsip <strong>terkunci</strong>. Tekan <strong>“Jalankan Misi Vigenère”</strong> untuk melihat tahapan dari Pesan Asli hingga Diterima Terbuka.</span>
+        </div>
+
+        <!-- 4 Dramatic Dossiers -->
+        <div class="transcript">
+          <div class="paper locked" id="cardPlain">
+            <strong>
+              <span>1. Catatan Pengirim · Asli</span>
+              <span id="badgePlain">🔒 MENUNGGU</span>
+            </strong>
+            <div class="seal-overlay" id="sealPlain">🔒 Menunggu operator menyiapkan perintah...</div>
+            <code id="plainView" style="display:none;"></code>
+            <span class="doc-stamp stamp-secret" id="stampPlain">RAHASIA · PESAN ASLI</span>
+          </div>
+
+          <div class="paper locked" id="cardCipher">
+            <strong>
+              <span>2. Hasil Enkripsi · Sandi</span>
+              <span id="badgeCipher">🔒 TERKUNCI</span>
+            </strong>
+            <div class="seal-overlay" id="sealCipher">⏳ Menunggu perpaduan huruf &amp; kata kunci...</div>
+            <code id="cipherView" style="display:none;"></code>
+            <span class="doc-stamp stamp-cipher" id="stampCipher">TERSANDI VIGENÈRE</span>
+          </div>
+
+          <div class="paper enemy-paper locked" id="cardEnemy">
+            <strong>
+              <span>3. Monitor Penyadap Musuh</span>
+              <span id="badgeEnemy">📡 STANDBY</span>
+            </strong>
+            <div class="seal-overlay" id="sealEnemy">📡 Radar penyadap memindai frekuensi radio...</div>
+            <code id="enemyView" style="display:none;"></code>
+            <span class="doc-stamp stamp-denied" id="stampEnemy">KUNCI TIDAK DIKETAHUI</span>
+          </div>
+
+          <div class="paper receiver-paper locked" id="cardReceiver">
+            <strong>
+              <span>4. Pesan Diterima · Terbuka</span>
+              <span id="badgeReceiver">🔐 TERSEGEL</span>
+            </strong>
+            <div class="seal-overlay" id="sealReceiver">🔐 [ TERSANDI VIGENÈRE ] — Menunggu kata kunci</div>
+            <code id="decodedView" style="display:none;"></code>
+            <span class="doc-stamp stamp-success" id="stampReceiver">DEKRIPSI BERHASIL · TERBUKA</span>
+          </div>
+        </div>
+
+        <!-- 4-Stage Timeline -->
+        <div class="steps" id="steps">
+          <button type="button" class="step on" onclick="jumpToStage(0)">1. Siapkan Pesan</button>
+          <button type="button" class="step" onclick="jumpToStage(1)">2. Enkripsi Kunci</button>
+          <button type="button" class="step" onclick="jumpToStage(2)">3. Penyadapan</button>
+          <button type="button" class="step" onclick="jumpToStage(3)">4. Dekripsi (−Kᵢ)</button>
+        </div>
+      </div>
+
+      <div class="callout" id="lesson">
+        💡 <strong>Keunggulan Vigenère atas Caesar:</strong> Karena kata kunci memiliki banyak huruf (misalnya 7 huruf), satu huruf yang sama dapat digeser dengan 7 nilai berbeda—menyulitkan analisis frekuensi huruf sederhana.
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Section: Live Step Inspector & Comparison Table -->
+  <div class="bottom-grid">
+    <section class="box">
+      <h2>🔍 Kalkulator Langkah Vigenère</h2>
+      <p class="small">
+        Lihat detail perhitungan matematis huruf pertama yang aktif pada pesan dan kata kunci Anda:
+      </p>
+      <div class="lookup-card" id="calcInspector">
+        Memuat perhitungan...
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>📊 Perbandingan Singkat Sandi Klasik</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Sandi</th>
+            <th>Pola Geser</th>
+            <th>Cara Memecahkan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Caesar</strong></td>
+            <td>1 angka tetap (1–25)</td>
+            <td>Brute force 25 kunci</td>
+          </tr>
+          <tr>
+            <td><strong>Vigenère</strong></td>
+            <td>Berulang sesuai kata kunci</td>
+            <td>Panjang kunci (Kasiski) + frekuensi per kolom</td>
+          </tr>
+          <tr>
+            <td><strong>Enigma</strong></td>
+            <td>Rotor berputar mekanis + reflector</td>
+            <td>Mesin elektromekanis <em>Bombe</em></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script>
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let missionTimer = null;
+  let tileAnimTimer = null;
+  let docTextTimer = null;
+  let packetAnimFrame = null;
+  let currentStepIndex = -1;
+  let stepDuration = 2500;
+  let audioEnabled = false;
+  let audioCtx = null;
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const btn = document.getElementById("audioToggle");
+    if (audioEnabled) {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "🔊 Suara Radio: Aktif";
+      playTone(680, 0.08, "sine", 0.06);
+    } else {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "🔇 Suara Radio: Mati";
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", gainVal = 0.06, delay = 0) {
+    if (!audioEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playMorseBurst() {
+    [0.06, 0.14, 0.06, 0.14].forEach((len, idx) => {
+      playTone(750, len, "sine", 0.06, idx * 0.13);
+    });
+  }
+
+  function playSuccessChime() {
+    playTone(523.25, 0.12, "triangle", 0.07, 0);
+    playTone(659.25, 0.12, "triangle", 0.07, 0.11);
+    playTone(783.99, 0.22, "triangle", 0.07, 0.22);
+  }
+
+  function getPlaintext() {
+    const raw = document.getElementById("message").value.toUpperCase();
+    return raw.trim() ? raw : "PASUKAN BERGERAK SAAT FAJAR";
+  }
+
+  function getKeyword() {
+    const clean = document.getElementById("keyword").value.toUpperCase().replace(/[^A-Z]/g, "");
+    return clean || "KUNCI";
+  }
+
+  // Encrypts or decrypts text using repeating Vigenère key (only advancing key index on A-Z letters)
+  function vigenereProcess(text, keyStr, isDecrypt = false) {
+    let result = "";
+    let keyStreamAligned = "";
+    let kIdx = 0;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (/[A-Z]/.test(ch)) {
+        const kChar = keyStr[kIdx % keyStr.length];
+        const pVal = ALPHABET.indexOf(ch);
+        const kVal = ALPHABET.indexOf(kChar);
+        const outVal = isDecrypt
+          ? (pVal - kVal + 26) % 26
+          : (pVal + kVal) % 26;
+        result += ALPHABET[outVal];
+        keyStreamAligned += kChar;
+        kIdx++;
+      } else {
+        result += ch;
+        keyStreamAligned += ch === " " ? " " : "·";
+      }
+    }
+    return { result, keyStreamAligned };
+  }
+
+  function renderVigenereTiles(plain, keyStr, mode = "encrypt", animateSweep = false) {
+    if (tileAnimTimer) {
+      clearInterval(tileAnimTimer);
+      tileAnimTimer = null;
+    }
+
+    const enc = vigenereProcess(plain, keyStr, false);
+    const container = document.getElementById("vigTiles");
+    const titleEl = document.getElementById("stripTitle");
+    const formulaEl = document.getElementById("stripFormula");
+    container.innerHTML = "";
+
+    if (mode === "decrypt") {
+      titleEl.textContent = "Dekripsi Penerima: Kurangi Huruf Sandi dengan Kunci";
+      formulaEl.textContent = "Pᵢ = (Cᵢ − Kᵢ + 26) mod 26";
+    } else {
+      titleEl.textContent = "Enkripsi Pengirim: Geser Huruf Asli Sesuai Kunci";
+      formulaEl.textContent = "Cᵢ = (Pᵢ + Kᵢ) mod 26";
+    }
+
+    const maxLen = Math.min(plain.length, 30);
+    const cells = [];
+
+    for (let i = 0; i < maxLen; i++) {
+      const pCh = plain[i];
+      const kCh = enc.keyStreamAligned[i];
+      const cCh = enc.result[i];
+
+      const div = document.createElement("div");
+      if (pCh === " ") {
+        div.className = "vig-cell space";
+        div.innerHTML = "&nbsp;";
+        container.appendChild(div);
+        continue;
+      }
+
+      if (!/[A-Z]/.test(pCh)) {
+        div.className = "vig-cell";
+        div.innerHTML = `<span class="p-let">${pCh}</span><span class="k-let">-</span><span class="c-let">${pCh}</span>`;
+        container.appendChild(div);
+        continue;
+      }
+
+      const topDisplay = mode === "decrypt" ? cCh : pCh;
+      const botDisplay = mode === "decrypt" ? pCh : cCh;
+
+      div.className = "vig-cell" + (mode === "decrypt" ? " decoded-step" : "");
+      div.innerHTML = `
+        <span class="p-let">${topDisplay}</span>
+        <span class="k-let">${kCh}</span>
+        <span class="c-let">${animateSweep ? "?" : botDisplay}</span>
+      `;
+      div.dataset.final = botDisplay;
+      container.appendChild(div);
+      cells.push(div);
+    }
+
+    if (animateSweep) {
+      let idx = 0;
+      tileAnimTimer = setInterval(() => {
+        cells.forEach((c) => c.classList.remove("active-step"));
+        if (idx >= cells.length) {
+          clearInterval(tileAnimTimer);
+          tileAnimTimer = null;
+          return;
+        }
+        const cur = cells[idx];
+        cur.classList.add("active-step");
+        cur.querySelector(".c-let").textContent = cur.dataset.final;
+        idx++;
+      }, Math.max(40, Math.floor((stepDuration * 0.65) / Math.max(1, cells.length))));
+    }
+  }
+
+  function updateCalcInspector(plain, keyStr) {
+    const firstLetterMatch = plain.match(/[A-Z]/);
+    const pChar = firstLetterMatch ? firstLetterMatch[0] : "A";
+    const kChar = keyStr[0];
+    const pVal = ALPHABET.indexOf(pChar);
+    const kVal = ALPHABET.indexOf(kChar);
+    const cVal = (pVal + kVal) % 26;
+    const cChar = ALPHABET[cVal];
+
+    document.getElementById("calcInspector").innerHTML = `
+      <div><strong>Kata Kunci Aktif:</strong> ${keyStr} (panjang ${keyStr.length} huruf)</div>
+      <div style="margin-top:6px;">
+        <strong>Contoh Huruf Pertama ("${pChar}") + Kunci ("${kChar}"):</strong><br>
+        • ${pChar} (indeks ${pVal}) + ${kChar} (geser +${kVal}) = (${pVal} + ${kVal}) mod 26 = ${cVal} → <strong>${cChar}</strong>
+      </div>
+      <div class="lookup-formula">
+        <strong>Dekripsi Balik:</strong> (${cVal} − ${kVal} + 26) mod 26 = ${pVal} → <strong>${pChar}</strong>
+      </div>
+    `;
+  }
+
+  function onConfigChanged() {
+    const plain = getPlaintext();
+    const keyStr = getKeyword();
+    document.getElementById("keyBadge").textContent = `KUNCI: ${keyStr}`;
+    document.getElementById("keyStreamPreview").innerHTML =
+      `Kunci berulang: <strong>${keyStr} · ${keyStr} · ${keyStr}</strong>`;
+    renderVigenereTiles(plain, keyStr, "encrypt", false);
+    updateCalcInspector(plain, keyStr);
+  }
+
+  function setPreset(msg, kw) {
+    document.getElementById("message").value = msg;
+    document.getElementById("keyword").value = kw;
+    onConfigChanged();
+  }
+
+  function setSpeed(ms) {
+    stepDuration = ms;
+    document.getElementById("spdSlow").classList.toggle("active", ms === 3600);
+    document.getElementById("spdNormal").classList.toggle("active", ms === 2500);
+    document.getElementById("spdFast").classList.toggle("active", ms === 1300);
+  }
+
+  // Dramatic Dossier Lock & Unlock
+  function lockDossierCard(cardId, badgeId, sealId, codeId, stampId, badgeText, sealText) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+    const stamp = document.getElementById(stampId);
+
+    card.classList.add("locked");
+    card.classList.remove("reveal-pop", "active-gold");
+    badge.textContent = badgeText;
+    seal.style.display = "flex";
+    seal.textContent = sealText;
+    code.style.display = "none";
+    code.textContent = "";
+    code.classList.remove("typing-cursor");
+    stamp.classList.remove("stamped");
+  }
+
+  function unlockDossierCard(cardId, badgeId, sealId, codeId, badgeText, highlightGold = false) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+
+    const wasLocked = card.classList.contains("locked");
+    card.classList.remove("locked");
+    if (highlightGold) card.classList.add("active-gold");
+
+    if (wasLocked) {
+      card.classList.remove("reveal-pop");
+      void card.offsetWidth;
+      card.classList.add("reveal-pop");
+    }
+
+    badge.textContent = badgeText;
+    seal.style.display = "none";
+    code.style.display = "block";
+    return code;
+  }
+
+  function animateTypewriter(codeEl, finalText, stampId, durationMs) {
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    codeEl.classList.add("typing-cursor");
+    codeEl.textContent = "";
+
+    let idx = 0;
+    const interval = Math.max(25, Math.floor(durationMs / Math.max(1, finalText.length)));
+    docTextTimer = setInterval(() => {
+      if (idx >= finalText.length) {
+        clearInterval(docTextTimer);
+        docTextTimer = null;
+        codeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        return;
+      }
+      codeEl.textContent += finalText[idx];
+      idx++;
+    }, interval);
+  }
+
+  function animateScramble(codeEl, targetText, stampId, durationMs, isDecrypt = false) {
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    codeEl.classList.add("typing-cursor");
+
+    const len = targetText.length;
+    const totalFrames = Math.max(12, Math.floor(durationMs / 45));
+    let frame = 0;
+
+    docTextTimer = setInterval(() => {
+      frame++;
+      const lockedCount = Math.floor((frame / totalFrames) * len);
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        if (targetText[i] === " ") out += " ";
+        else if (i < lockedCount) out += targetText[i];
+        else out += ALPHABET[Math.floor(Math.random() * 26)];
+      }
+      codeEl.textContent = out;
+
+      if (frame >= totalFrames) {
+        clearInterval(docTextTimer);
+        docTextTimer = null;
+        codeEl.textContent = targetText;
+        codeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        if (isDecrypt) playSuccessChime();
+      }
+    }, 45);
+  }
+
+  function highlightStation(station) {
+    document.getElementById("senderPlate").setAttribute("stroke", station === "sender" ? "#e3bd70" : "#53655f");
+    document.getElementById("enemyPlate").setAttribute("stroke", station === "enemy" ? "#df695b" : "#6f4d4b");
+    document.getElementById("receiverPlate").setAttribute("stroke", station === "receiver" ? "#6ec48b" : "#536e5e");
+  }
+
+  function animatePacket(cipherText, durationMs) {
+    if (packetAnimFrame) cancelAnimationFrame(packetAnimFrame);
+    const packet = document.getElementById("signalPacket");
+    const interceptPkt = document.getElementById("interceptPacket");
+    const sceneBox = document.getElementById("sceneBox");
+
+    document.getElementById("packetText").textContent = (cipherText.replace(/\s+/g, "").slice(0, 6) || "SANDI") + "…";
+    packet.setAttribute("opacity", "1");
+    interceptPkt.setAttribute("opacity", "0");
+    sceneBox.classList.add("tx-active");
+
+    const start = performance.now();
+    const p0 = { x: 118, y: 112 }, p1 = { x: 400, y: 18 }, p2 = { x: 682, y: 112 };
+
+    function frame(now) {
+      const t = Math.min(1, (now - start) / durationMs);
+      const inv = 1 - t;
+      const x = inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x;
+      const y = inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y;
+      packet.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+
+      if (t >= 0.48) {
+        const drop = Math.min(1, (t - 0.48) / 0.45);
+        interceptPkt.setAttribute("opacity", (1 - drop * 0.25).toFixed(2));
+        interceptPkt.setAttribute("transform", `translate(400, ${(66 + drop * 72).toFixed(1)})`);
+      }
+
+      if (t < 1) {
+        packetAnimFrame = requestAnimationFrame(frame);
+      } else {
+        packet.setAttribute("opacity", "0");
+        setTimeout(() => interceptPkt.setAttribute("opacity", "0"), 600);
+      }
+    }
+    packetAnimFrame = requestAnimationFrame(frame);
+  }
+
+  function setStepPills(stageIdx) {
+    document.querySelectorAll("#steps .step").forEach((btn, idx) => {
+      btn.classList.toggle("on", idx === stageIdx);
+      btn.classList.toggle("done", idx < stageIdx);
+    });
+  }
+
+  function applyNarrativeBeat(beat) {
+    const plain = getPlaintext();
+    const keyStr = getKeyword();
+    const cipher = vigenereProcess(plain, keyStr, false).result;
+    const decoded = vigenereProcess(cipher, keyStr, true).result;
+
+    const statusEl = document.getElementById("status");
+    const lessonEl = document.getElementById("lesson");
+    const sceneBox = document.getElementById("sceneBox");
+    statusEl.className = "status";
+    ["cardPlain", "cardCipher", "cardEnemy", "cardReceiver"].forEach((id) => {
+      document.getElementById(id).classList.remove("active-gold");
+    });
+    currentStepIndex = beat;
+
+    if (beat === 0) {
+      setStepPills(0);
+      highlightStation("sender");
+      sceneBox.classList.remove("tx-active");
+      renderVigenereTiles(plain, keyStr, "encrypt", false);
+
+      lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⏳ Menunggu perpaduan huruf & kata kunci...");
+      lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Radar penyadap memindai frekuensi radio...");
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERSANDI VIGENÈRE ] — Menunggu kata kunci");
+
+      const pCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI TERBUKA", true);
+      animateTypewriter(pCode, plain, "stampPlain", Math.min(1250, stepDuration * 0.56));
+
+      statusEl.innerHTML = `<span>🪖 <strong>Tahap 1 (Pesan Asli Disiapkan):</strong> Operator menyiapkan pesan asli dan menyelaraskan kata kunci <strong>“${keyStr}”</strong>.</span>`;
+    } else if (beat === 1) {
+      setStepPills(1);
+      highlightStation("sender");
+      renderVigenereTiles(plain, keyStr, "encrypt", true);
+
+      const pCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI", false);
+      pCode.textContent = plain;
+      document.getElementById("stampPlain").classList.add("stamped");
+
+      const cCode = unlockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "🔐 TERSANDI (+Kᵢ)", true);
+      animateScramble(cCode, cipher, "stampCipher", Math.min(1350, stepDuration * 0.6), false);
+
+      statusEl.innerHTML = `<span>🔐 <strong>Tahap 2 (Enkripsi Kata Kunci):</strong> Setiap huruf digeser menurut huruf kunci <strong>${keyStr}</strong> yang berulang.</span>`;
+      playMorseBurst();
+    } else if (beat === 2) {
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+      animatePacket(cipher, Math.min(1950, stepDuration * 0.85));
+
+      const eCode = unlockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "🚨 SINYAL TERTANGKAP!", false);
+      animateScramble(eCode, cipher, "stampEnemy", Math.min(1200, stepDuration * 0.55), false);
+
+      statusEl.innerHTML = `<span>📡 <strong>Tahap 3 (Penyadapan Udara):</strong> Musuh menangkap <code>${cipher}</code>. Tanpa kata kunci <strong>${keyStr}</strong>, pola pergeseran berubah-ubah!</span>`;
+    } else if (beat === 3) {
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+      statusEl.innerHTML = `<span>🕵️ <strong>Analisis Penyadap:</strong> Berbeda dari Caesar, musuh tidak bisa menebak cukup dengan 25 geseran tunggal—ia harus mencari panjang dan isi kata kunci terlebih dahulu.</span>`;
+      lessonEl.innerHTML = `⚠️ <strong>Catatan Kriptanalisis:</strong> Vigenère lebih kuat dari Caesar, namun bila kata kunci pendek dan pesan panjang, pola berulang tetap bisa dianalisis (metode Kasiski).`;
+    } else if (beat === 4) {
+      setStepPills(3);
+      highlightStation("receiver");
+      sceneBox.classList.remove("tx-active");
+      renderVigenereTiles(plain, keyStr, "decrypt", true);
+
+      const dCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "🔓 DEKRIPSI (−Kᵢ)...", false);
+      animateScramble(dCode, decoded, "stampReceiver", Math.min(1450, stepDuration * 0.65), true);
+
+      statusEl.innerHTML = `<span>📻 <strong>Tahap 4 (Dekripsi Pos Penerima):</strong> Pos penerima mengurangi setiap huruf sandi dengan kata kunci <strong>“${keyStr}”</strong>.</span>`;
+    } else if (beat === 5) {
+      setStepPills(3);
+      highlightStation("receiver");
+      statusEl.classList.add("success-mode");
+
+      const dCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "✅ DITERIMA · TERBUKA", false);
+      dCode.textContent = decoded;
+      document.getElementById("stampReceiver").classList.add("stamped");
+
+      statusEl.innerHTML = `<span>✅ <strong>Misi Vigenère Selesai:</strong> Pesan asli <strong>“${decoded}”</strong> berhasil dibuka kembali di Pos Penerima!</span>`;
+      lessonEl.innerHTML = `💡 <strong>Kesimpulan:</strong> Kata kunci rahasia mengubah sandi geser tunggal menjadi sandi polialfabetik berbasis kunci berulang.`;
+    }
+  }
+
+  function startMission() {
+    stopTimers();
+    let beat = 0;
+    applyNarrativeBeat(beat);
+    missionTimer = setInterval(() => {
+      beat++;
+      if (beat > 5) {
+        stopTimers();
+        return;
+      }
+      applyNarrativeBeat(beat);
+    }, stepDuration);
+  }
+
+  function stepForward() {
+    stopTimers();
+    const next = currentStepIndex < 5 ? currentStepIndex + 1 : 0;
+    applyNarrativeBeat(next);
+  }
+
+  function jumpToStage(stageIdx) {
+    stopTimers();
+    const map = [0, 1, 2, 4];
+    applyNarrativeBeat(map[stageIdx] ?? 0);
+  }
+
+  function resetMission() {
+    stopTimers();
+    currentStepIndex = -1;
+    document.getElementById("sceneBox").classList.remove("tx-active");
+    document.getElementById("signalPacket").setAttribute("opacity", "0");
+    document.getElementById("interceptPacket").setAttribute("opacity", "0");
+
+    highlightStation("none");
+    setStepPills(0);
+    onConfigChanged();
+
+    lockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "stampPlain", "🔒 MENUNGGU", "🔒 Menunggu operator menyiapkan perintah...");
+    lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⏳ Menunggu perpaduan huruf & kata kunci...");
+    lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Radar penyadap memindai frekuensi radio...");
+    lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERSANDI VIGENÈRE ] — Menunggu kata kunci");
+
+    const statusEl = document.getElementById("status");
+    statusEl.className = "status";
+    statusEl.innerHTML = `<span>🎙️ Semua dokumen arsip <strong>terkunci</strong>. Tekan <strong>“Jalankan Misi Vigenère”</strong> untuk melihat tahapan dari Pesan Asli hingga Diterima Terbuka.</span>`;
+  }
+
+  function stopTimers() {
+    if (missionTimer) { clearInterval(missionTimer); missionTimer = null; }
+    if (tileAnimTimer) { clearInterval(tileAnimTimer); tileAnimTimer = null; }
+    if (docTextTimer) { clearInterval(docTextTimer); docTextTimer = null; }
+    if (packetAnimFrame) { cancelAnimationFrame(packetAnimFrame); packetAnimFrame = null; }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    resetMission();
+  });
+</script>
+</body>
+</html>

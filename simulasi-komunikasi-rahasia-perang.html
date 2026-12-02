@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operasi Sandi — Komunikasi Rahasia Masa Perang</title>
+<style>
+  :root {
+    --night: #0d161d;
+    --panel: #16232a;
+    --panel-light: #1e2f38;
+    --border: #3a4c52;
+    --paper: #ece2ca;
+    --paper-dark: #dfd2b5;
+    --ink: #1f2b28;
+    --olive: #78845a;
+    --gold: #e3bd70;
+    --gold-dim: rgba(227, 189, 112, 0.22);
+    --red: #df695b;
+    --red-dim: rgba(223, 105, 91, 0.24);
+    --green: #6ec48b;
+    --green-dim: rgba(110, 196, 139, 0.24);
+    --text: #eae6da;
+    --muted: #a7b4ae;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #172731 0%, var(--night) 65%);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Subtle tactical grid texture */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(227, 189, 112, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(227, 189, 112, 0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 18px 40px;
+  }
+
+  /* Header */
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(227, 189, 112, 0.2);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .kicker {
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kicker::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.75rem, 3.8vw, 2.65rem);
+    margin: 4px 0 0;
+    color: #f6edd5;
+    letter-spacing: 0.01em;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    border: 1px solid var(--olive);
+    background: rgba(120, 132, 90, 0.16);
+    color: #dce3c8;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .audio-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-light);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    transition: all 0.2s ease;
+  }
+
+  .audio-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .audio-btn.active {
+    border-color: var(--green);
+    background: rgba(110, 196, 139, 0.15);
+    color: #b9f3cb;
+  }
+
+  .intro {
+    max-width: 880px;
+    color: #c8d0c8;
+    margin: 0 0 18px;
+    font-size: 0.96rem;
+  }
+
+  /* Main Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 335px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .box {
+    background: linear-gradient(180deg, rgba(30, 47, 56, 0.88), rgba(20, 32, 39, 0.95));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  }
+
+  h2 {
+    font-size: 1.05rem;
+    color: #f4e8c9;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 5px;
+    color: #dcd7c8;
+    font-weight: 650;
+    font-size: 0.88rem;
+  }
+
+  textarea, input[type="number"], select {
+    width: 100%;
+    border-radius: 9px;
+    border: 1px solid #6c786e;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 10px 11px;
+    font: 600 0.94rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  select {
+    font-family: inherit;
+    font-weight: 600;
+  }
+
+  textarea {
+    min-height: 70px;
+    resize: vertical;
+    text-transform: uppercase;
+  }
+
+  button:focus, input:focus, textarea:focus, select:focus {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* Preset chips */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .preset-chip {
+    background: rgba(227, 189, 112, 0.12);
+    border: 1px solid rgba(227, 189, 112, 0.32);
+    color: #e6d7b1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.15s ease;
+  }
+
+  .preset-chip:hover {
+    background: rgba(227, 189, 112, 0.26);
+    border-color: var(--gold);
+  }
+
+  .key-row {
+    display: grid;
+    grid-template-columns: 1fr 84px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Control buttons */
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-primary {
+    grid-column: 1 / -1;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ebd08e, #cfa857);
+    color: #1a2422;
+    box-shadow: 0 4px 14px rgba(227, 189, 112, 0.3);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-secondary {
+    border: 1px solid #5c6e6a;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-weight: 700;
+    font-size: 0.84rem;
+    cursor: pointer;
+    background: #2b3c41;
+    color: #f0e8d7;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-secondary:hover {
+    background: #364b51;
+    border-color: var(--gold);
+  }
+
+  .speed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 7px 10px;
+    background: rgba(13, 22, 29, 0.55);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .speed-toggle {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .speed-toggle button {
+    border: 1px solid #4c5d5a;
+    background: transparent;
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .speed-toggle button.active {
+    background: var(--gold);
+    color: #1a2422;
+    border-color: var(--gold);
+  }
+
+  .small {
+    color: var(--muted);
+    font-size: 0.83rem;
+    line-height: 1.5;
+  }
+
+  .checklist {
+    padding-left: 18px;
+    margin: 8px 0 0;
+  }
+
+  .checklist li {
+    margin-bottom: 5px;
+  }
+
+  /* Battlefield Tactical Scene */
+  .scene {
+    background: linear-gradient(180deg, #0d1922 0%, #162933 62%, #1a261f 100%);
+    border: 1px solid #485b58;
+    border-radius: 14px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .svg-stage-wrap {
+    width: 100%;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid rgba(227, 189, 112, 0.24);
+    background: #0b151c;
+    position: relative;
+  }
+
+  #battlefieldSvg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 295px;
+  }
+
+  /* SVG Animations */
+  @keyframes driftSlow {
+    0% { transform: translateX(-40px); }
+    100% { transform: translateX(840px); }
+  }
+
+  @keyframes searchlightSweep {
+    0%, 100% { transform: rotate(-16deg); }
+    50% { transform: rotate(18deg); }
+  }
+
+  @keyframes pulseRing {
+    0% { r: 6; opacity: 0.9; stroke-width: 2.5; }
+    100% { r: 44; opacity: 0; stroke-width: 0.5; }
+  }
+
+  @keyframes radarSweep {
+    0%, 100% { transform: rotate(-22deg); }
+    50% { transform: rotate(22deg); }
+  }
+
+  @keyframes starTwinkle {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.95; }
+  }
+
+  @keyframes signalDash {
+    to { stroke-dashoffset: -48; }
+  }
+
+  .cloud-move-1 { animation: driftSlow 42s linear infinite; }
+  .cloud-move-2 { animation: driftSlow 58s linear infinite; animation-delay: -20s; }
+  .searchlight { transform-origin: 110px 215px; animation: searchlightSweep 7s ease-in-out infinite; }
+  .radar-dish { transform-origin: 400px 186px; animation: radarSweep 3.4s ease-in-out infinite; }
+  .star { animation: starTwinkle 3.2s ease-in-out infinite; }
+
+  .radio-wave {
+    opacity: 0;
+  }
+
+  .scene.tx-active .radio-wave-1 {
+    opacity: 1;
+    animation: pulseRing 1.4s ease-out infinite;
+  }
+
+  .scene.tx-active .radio-wave-2 {
+    opacity: 1;
+    animation: pulseRing 1.4s ease-out 0.45s infinite;
+  }
+
+  .scene.tx-active .radio-wave-3 {
+    opacity: 1;
+    animation: pulseRing 1.4s ease-out 0.9s infinite;
+  }
+
+  .signal-arc {
+    stroke-dasharray: 8 8;
+    opacity: 0.22;
+    transition: opacity 0.3s, stroke 0.3s;
+  }
+
+  .scene.tx-active .signal-arc {
+    opacity: 0.85;
+    animation: signalDash 1.2s linear infinite;
+  }
+
+  .station-badge {
+    transition: all 0.3s ease;
+  }
+
+  /* Interactive Cipher Visualizer Strip (Wheel + Letter Stepper) */
+  .cipher-lab {
+    margin-top: 12px;
+    background: rgba(13, 22, 28, 0.85);
+    border: 1px solid #3c4f4d;
+    border-radius: 12px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 155px 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .wheel-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #213238 0%, #131e24 100%);
+    border: 1px solid rgba(227, 189, 112, 0.3);
+    border-radius: 10px;
+    padding: 8px;
+  }
+
+  .wheel-caption {
+    font-size: 0.72rem;
+    color: var(--gold);
+    font-weight: 700;
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  .letter-stream-box {
+    min-width: 0;
+  }
+
+  .stream-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .stream-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    font-weight: 800;
+  }
+
+  .stream-formula {
+    font-size: 0.78rem;
+    font-family: ui-monospace, monospace;
+    background: rgba(227, 189, 112, 0.14);
+    color: #f3dfb0;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(227, 189, 112, 0.3);
+  }
+
+  .letter-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 54px;
+    align-items: center;
+  }
+
+  .char-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #1b2a30;
+    border: 1px solid #3f5250;
+    border-radius: 6px;
+    padding: 3px 6px;
+    min-width: 26px;
+    font-family: ui-monospace, monospace;
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .char-pair.space {
+    background: transparent;
+    border-color: transparent;
+    min-width: 12px;
+  }
+
+  .char-pair .top-c {
+    font-size: 0.76rem;
+    color: #b7c3bd;
+  }
+
+  .char-pair .arrow-c {
+    font-size: 0.62rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .char-pair .bot-c {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #f6e7c1;
+  }
+
+  .char-pair.active-char {
+    transform: translateY(-3px) scale(1.08);
+    border-color: var(--gold);
+    background: #334239;
+    box-shadow: 0 4px 10px rgba(227, 189, 112, 0.28);
+  }
+
+  .char-pair.decoded-char {
+    border-color: var(--green);
+    background: rgba(110, 196, 139, 0.18);
+  }
+
+  .char-pair.decoded-char .bot-c {
+    color: #9ff2ba;
+  }
+
+  /* Status Banner */
+  .status {
+    margin-top: 12px;
+    background: #0f191f;
+    border-left: 4px solid var(--gold);
+    border-top: 1px solid #334442;
+    border-right: 1px solid #334442;
+    border-bottom: 1px solid #334442;
+    border-radius: 9px;
+    padding: 11px 14px;
+    min-height: 52px;
+    color: #f1ead6;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-left-color 0.3s, background 0.3s;
+  }
+
+  .status.alert-mode {
+    border-left-color: var(--red);
+    background: #1f1618;
+  }
+
+  .status.success-mode {
+    border-left-color: var(--green);
+    background: #13211b;
+  }
+
+  /* Transcripts (Field Dossiers) */
+  .transcript {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .paper {
+    background: linear-gradient(180deg, var(--paper), var(--paper-dark));
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-height: 98px;
+    border: 1.5px solid #b5a788;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease, opacity 0.35s ease;
+  }
+
+  /* Locked / Waiting state before its stage arrives */
+  .paper.locked {
+    background: linear-gradient(180deg, #16232a, #111b21);
+    color: #7d8e8a;
+    border: 1.5px dashed #3d4f52;
+    box-shadow: none;
+  }
+
+  .paper.locked strong {
+    color: #7d8e8a;
+  }
+
+  .paper.locked .seal-overlay {
+    display: flex;
+  }
+
+  .seal-overlay {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    font-family: ui-monospace, monospace;
+    color: #8ea09c;
+  }
+
+  /* Active Dramatic Reveal States */
+  .paper.reveal-pop {
+    animation: dossierPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes dossierPop {
+    0% { transform: scale(0.95) translateY(6px); opacity: 0.4; }
+    60% { transform: scale(1.015) translateY(-2px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .paper.active-gold {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(227, 189, 112, 0.35), 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .paper.enemy-paper:not(.locked) {
+    background: linear-gradient(180deg, #eedad5, #e0c3bc);
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(223, 105, 91, 0.35), 0 10px 24px rgba(140, 35, 25, 0.25);
+  }
+
+  .paper.receiver-paper:not(.locked) {
+    background: linear-gradient(180deg, #dcf0e1, #c6e2cc);
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(110, 196, 139, 0.4), 0 10px 24px rgba(32, 110, 62, 0.28);
+  }
+
+  .paper strong {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    color: #4c543e;
+  }
+
+  .paper.enemy-paper:not(.locked) strong {
+    color: #7c2d25;
+  }
+
+  .paper.receiver-paper:not(.locked) strong {
+    color: #215730;
+  }
+
+  .paper code {
+    font: 800 0.98rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    overflow-wrap: anywhere;
+    display: block;
+    line-height: 1.45;
+  }
+
+  /* Tactical Ink Stamp */
+  .doc-stamp {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 2px 8px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    font: 900 0.68rem ui-monospace, monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transform: rotate(-1.5deg);
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .doc-stamp.stamped {
+    opacity: 0.92;
+    animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes stampSlam {
+    0% { transform: scale(2.1) rotate(-8deg); opacity: 0; }
+    70% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-1.5deg); opacity: 0.92; }
+  }
+
+  .stamp-secret { color: #8b3a2b; }
+  .stamp-cipher { color: #4d5634; }
+  .stamp-denied { color: #a82419; background: rgba(223, 105, 91, 0.14); }
+  .stamp-success { color: #1b6932; background: rgba(110, 196, 139, 0.2); }
+
+  /* Typewriter cursor */
+  .typing-cursor::after {
+    content: "▌";
+    color: #b03a2e;
+    animation: blinkCursor 0.65s steps(2) infinite;
+    margin-left: 2px;
+  }
+
+  @keyframes blinkCursor {
+    50% { opacity: 0; }
+  }
+
+  .paper {
+    background: linear-gradient(180deg, var(--paper), var(--paper-dark));
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 11px 13px;
+    min-height: 82px;
+    border: 1px solid #b5a788;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    position: relative;
+  }
+
+  .paper.enemy-paper {
+    background: linear-gradient(180deg, #ead8d3, #dec4be);
+    border-color: #b98c84;
+  }
+
+  .paper.receiver-paper {
+    background: linear-gradient(180deg, #dce9de, #cadcc9);
+    border-color: #8eb093;
+  }
+
+  .paper strong {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    color: #4c543e;
+  }
+
+  .paper.enemy-paper strong {
+    color: #7c352d;
+  }
+
+  .paper.receiver-paper strong {
+    color: #2c5c39;
+  }
+
+  .paper code {
+    font: 700 0.96rem ui-monospace, "Cascadia Code", Consolas, monospace;
+    overflow-wrap: anywhere;
+    display: block;
+    line-height: 1.4;
+  }
+
+  /* Timeline Steps */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .step {
+    font-size: 0.76rem;
+    border-radius: 8px;
+    padding: 7px 9px;
+    background: #243338;
+    border: 1px solid #3c4d4f;
+    color: #aebcb5;
+    text-align: center;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .step:hover {
+    border-color: var(--gold);
+  }
+
+  .step.on {
+    background: var(--gold);
+    color: #182321;
+    border-color: var(--gold);
+    font-weight: 800;
+    box-shadow: 0 3px 10px rgba(227, 189, 112, 0.28);
+  }
+
+  .step.done {
+    background: rgba(110, 196, 139, 0.16);
+    border-color: rgba(110, 196, 139, 0.45);
+    color: #bce8c9;
+  }
+
+  .callout {
+    color: #d6ddd4;
+    font-size: 0.87rem;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(120, 132, 90, 0.15);
+    border: 1px solid rgba(120, 132, 90, 0.35);
+    border-radius: 9px;
+  }
+
+  /* Bottom Comprehension & Brute-Force Lab */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.88rem;
+  }
+
+  td, th {
+    text-align: left;
+    padding: 9px 8px;
+    border-bottom: 1px solid #364746;
+  }
+
+  th {
+    color: var(--gold);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .history-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: rgba(227, 189, 112, 0.08);
+    border: 1px dashed rgba(227, 189, 112, 0.35);
+    font-size: 0.82rem;
+    color: #d8d1be;
+  }
+
+  /* Brute Force Simulator */
+  .bf-panel {
+    background: #101a20;
+    border: 1px solid #593b39;
+    border-radius: 11px;
+    padding: 12px;
+  }
+
+  .bf-btn {
+    width: 100%;
+    border: 1px solid var(--red);
+    background: linear-gradient(135deg, #c9584b, #9e3d32);
+    color: #fff5f3;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.15s;
+  }
+
+  .bf-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+
+  .bf-list {
+    margin-top: 10px;
+    max-height: 215px;
+    overflow-y: auto;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    border-radius: 8px;
+    background: #0a1116;
+    border: 1px solid #2b393d;
+    padding: 6px;
+  }
+
+  .bf-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    color: #93a29e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .bf-row.cracked {
+    background: rgba(223, 105, 91, 0.24);
+    border: 1px solid var(--red);
+    color: #ffd6d0;
+    font-weight: 800;
+  }
+
+  .bf-tag {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--red);
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 920px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    .bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .cipher-lab {
+      grid-template-columns: 1fr;
+    }
+    .transcript {
+      grid-template-columns: 1fr;
+    }
+    .steps {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Top Header -->
+  <div class="top">
+    <div>
+      <div class="kicker">Simulasi Sejarah Kriptografi · Pembelajaran DKS</div>
+      <h1>Operasi Sandi</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="audio-btn" id="audioToggle" onclick="toggleAudio()" aria-pressed="false">
+        🔇 Suara Radio: Mati
+      </button>
+      <span class="badge">MODE EDUKASI · CAESAR CIPHER</span>
+    </div>
+  </div>
+
+  <p class="intro">
+    Bayangkan sebuah markas pada masa perang. Seorang operator radio harus mengirim perintah rahasia melintasi wilayah musuh. Pos penyadap lawan berhasil menangkap gelombang radio di udara, tetapi yang terdengar hanyalah deretan huruf acak. Ikuti perjalanan pesan dari proses enkripsi, penyadapan, hingga dekripsi.
+  </p>
+
+  <!-- Main Workspace -->
+  <div class="layout">
+    <!-- Left Operator Controls -->
+    <aside class="box">
+      <h2>
+        <span>📻 Meja Operator Radio</span>
+      </h2>
+
+      <label for="message">Pesan asli (Plaintext)</label>
+      <textarea id="message" maxlength="64" oninput="onMessageInput()">PASUKAN BERGERAK SAAT FAJAR</textarea>
+
+      <div class="presets" aria-label="Contoh pesan taktis">
+        <button type="button" class="preset-chip" onclick="setPreset('PASUKAN BERGERAK SAAT FAJAR')">Fajar</button>
+        <button type="button" class="preset-chip" onclick="setPreset('SERANGAN BALIK PUKUL DUA')">Serangan Balik</button>
+        <button type="button" class="preset-chip" onclick="setPreset('KIRIM LOGISTIK KE SEKTOR UTARA')">Logistik</button>
+      </div>
+
+      <label for="shiftSelect">Kunci sandi — pergeseran huruf (1–25)</label>
+      <div class="key-row">
+        <select id="shiftSelect" onchange="syncShiftFromSelect()">
+          <option value="3" selected>Kunci 3 (A → D)</option>
+          <option value="5">Kunci 5 (A → F)</option>
+          <option value="7">Kunci 7 (A → H)</option>
+          <option value="13">Kunci 13 (ROT13: A → N)</option>
+          <option value="custom">Kunci Kustom...</option>
+        </select>
+        <input type="number" id="shiftNum" min="1" max="25" value="3" aria-label="Angka pergeseran kunci" oninput="syncShiftFromNum()">
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-primary" id="runBtn" onclick="startMission()">▶ Jalankan Misi Otomatis</button>
+        <button type="button" class="btn-secondary" onclick="stepForward()">⏭ Langkah Berikut</button>
+        <button type="button" class="btn-secondary" onclick="resetMission()">↺ Ulangi Misi</button>
+      </div>
+
+      <div class="speed-bar">
+        <span>Kecepatan animasi:</span>
+        <div class="speed-toggle">
+          <button type="button" id="spdSlow" onclick="setSpeed(3600)">Dramatis</button>
+          <button type="button" id="spdNormal" class="active" onclick="setSpeed(2500)">Normal</button>
+          <button type="button" id="spdFast" onclick="setSpeed(1300)">Cepat</button>
+        </div>
+      </div>
+
+      <p class="small" style="margin-top:12px">
+        Huruf <strong>A–Z</strong> digeser maju saat enkripsi dan digeser mundur saat dekripsi. Spasi dipertahankan agar struktur kata mudah diamati siswa.
+      </p>
+
+      <h2 style="margin-top:16px">🎯 Apa yang Diamati?</h2>
+      <ul class="small checklist">
+        <li>Pengirim &amp; penerima menyepakati <strong>kunci rahasia</strong> yang sama (kriptografi simetris).</li>
+        <li>Pesan asli (<em>plaintext</em>) diubah menjadi teks sandi (<em>ciphertext</em>).</li>
+        <li>Penyadap di udara hanya menangkap <em>ciphertext</em>.</li>
+        <li>Penerima membalik pergeseran dengan kunci yang sama untuk memulihkan pesan.</li>
+      </ul>
+    </aside>
+
+    <!-- Right Tactical Battlefield & Cipher Lab -->
+    <section class="box">
+      <h2>
+        <span>📡 Jalur Komunikasi Radio Medan Tempur</span>
+        <span style="font-size:0.78rem; color:var(--gold); font-family:ui-monospace,monospace;" id="keyBadge">KUNCI: +3</span>
+      </h2>
+
+      <div class="scene" id="sceneBox">
+        <!-- Illustrated Wartime Battlefield SVG -->
+        <div class="svg-stage-wrap">
+          <svg id="battlefieldSvg" viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrasi medan perang: Markas Pengirim di kiri, Pos Penyadap Musuh di tengah, dan Pos Penerima di kanan">
+            <defs>
+              <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#09131b"/>
+                <stop offset="58%" stop-color="#172c38"/>
+                <stop offset="100%" stop-color="#233736"/>
+              </linearGradient>
+              <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1a2c29"/>
+                <stop offset="100%" stop-color="#111d1b"/>
+              </linearGradient>
+              <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22352c"/>
+                <stop offset="100%" stop-color="#121d18"/>
+              </linearGradient>
+              <linearGradient id="beamGrad" x1="0" y1="1" x2="0.4" y2="0">
+                <stop offset="0%" stop-color="rgba(245, 226, 168, 0.24)"/>
+                <stop offset="100%" stop-color="rgba(245, 226, 168, 0)"/>
+              </linearGradient>
+              <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Sky -->
+            <rect width="800" height="280" fill="url(#nightSky)"/>
+
+            <!-- Stars -->
+            <g fill="#f5e9c8">
+              <circle class="star" cx="68" cy="34" r="1.4"/>
+              <circle class="star" cx="155" cy="52" r="1.1" style="animation-delay:.7s"/>
+              <circle class="star" cx="245" cy="26" r="1.6" style="animation-delay:1.4s"/>
+              <circle class="star" cx="340" cy="48" r="1.2" style="animation-delay:.3s"/>
+              <circle class="star" cx="465" cy="29" r="1.5" style="animation-delay:1.9s"/>
+              <circle class="star" cx="555" cy="56" r="1.1" style="animation-delay:1.1s"/>
+              <circle class="star" cx="635" cy="25" r="1.5" style="animation-delay:.5s"/>
+            </g>
+
+            <!-- Moon -->
+            <circle cx="718" cy="46" r="21" fill="#efe2b6" opacity="0.92"/>
+            <circle cx="710" cy="41" r="18" fill="#10202b"/>
+
+            <!-- Drifting Clouds -->
+            <g class="cloud-move-1" fill="#8fa39d" opacity="0.14">
+              <ellipse cx="40" cy="70" rx="46" ry="12"/>
+              <ellipse cx="72" cy="65" rx="34" ry="11"/>
+            </g>
+            <g class="cloud-move-2" fill="#8fa39d" opacity="0.11">
+              <ellipse cx="20" cy="94" rx="55" ry="11"/>
+              <ellipse cx="58" cy="89" rx="36" ry="10"/>
+            </g>
+
+            <!-- Distant Searchlight -->
+            <polygon class="searchlight" points="105,215 45,10 155,10" fill="url(#beamGrad)"/>
+
+            <!-- Mountain Silhouettes -->
+            <path d="M0,210 Q130,155 270,195 T540,185 T800,200 L800,280 L0,280 Z" fill="url(#hillBack)"/>
+            <path d="M0,228 Q190,205 400,224 T800,216 L800,280 L0,280 Z" fill="url(#hillFront)"/>
+
+            <!-- Radio Transmission Arcs (Sender -> Sky -> Enemy & Receiver) -->
+            <path id="arcMain" class="signal-arc" d="M 118 134 Q 400 28 682 134" fill="none" stroke="#e3bd70" stroke-width="2.5"/>
+            <path id="arcIntercept" class="signal-arc" d="M 400 81 L 400 172" fill="none" stroke="#df695b" stroke-width="2.2"/>
+
+            <!-- Pulsing Radio Waves from Sender Tower -->
+            <circle class="radio-wave radio-wave-1" cx="118" cy="134" r="8" fill="none" stroke="#e3bd70"/>
+            <circle class="radio-wave radio-wave-2" cx="118" cy="134" r="8" fill="none" stroke="#e3bd70"/>
+            <circle class="radio-wave radio-wave-3" cx="118" cy="134" r="8" fill="none" stroke="#e3bd70"/>
+
+            <!-- ==================== 1. LEFT: SENDER BUNKER ==================== -->
+            <g id="svgSender">
+              <!-- Radio Mast -->
+              <line x1="118" y1="134" x2="118" y2="188" stroke="#c8be9d" stroke-width="3"/>
+              <line x1="104" y1="146" x2="132" y2="146" stroke="#c8be9d" stroke-width="2"/>
+              <line x1="108" y1="158" x2="128" y2="158" stroke="#c8be9d" stroke-width="2"/>
+              <circle id="senderBeacon" cx="118" cy="132" r="4.5" fill="#e3bd70"/>
+
+              <!-- Sandbag Bunker -->
+              <path d="M48,232 L62,188 L174,188 L188,232 Z" fill="#3a473b" stroke="#667663" stroke-width="2"/>
+              <rect x="74" y="198" width="88" height="16" rx="3" fill="#131e22" stroke="#536358"/>
+              <!-- Glowing Radio Vacuum Tubes inside Bunker -->
+              <rect id="senderConsoleLight" x="82" y="202" width="26" height="8" rx="2" fill="#e3bd70" opacity="0.85"/>
+              <circle cx="122" cy="206" r="3" fill="#6ec48b"/>
+              <circle cx="134" cy="206" r="3" fill="#e3bd70"/>
+              <circle cx="146" cy="206" r="3" fill="#df695b"/>
+
+              <!-- Label Plate -->
+              <rect x="34" y="240" width="168" height="30" rx="7" fill="#132026" stroke="#e3bd70" stroke-width="1.4" id="senderPlate"/>
+              <text x="118" y="254" text-anchor="middle" fill="#f5e7c4" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif">1. MARKAS PENGIRIM</text>
+              <text x="118" y="265" text-anchor="middle" fill="#b4c2ba" font-size="8.5" font-family="system-ui, sans-serif">Operator + Buku Sandi</text>
+            </g>
+
+            <!-- ==================== 2. CENTER: ENEMY INTERCEPTOR ==================== -->
+            <g id="svgEnemy">
+              <!-- Radar Dish & Listening Post -->
+              <line x1="400" y1="186" x2="400" y2="210" stroke="#9ea8a2" stroke-width="3"/>
+              <g class="radar-dish">
+                <path d="M382,174 Q400,192 418,174" fill="none" stroke="#df695b" stroke-width="3" stroke-linecap="round"/>
+                <line x1="400" y1="183" x2="400" y2="167" stroke="#f0b6ae" stroke-width="2"/>
+                <circle id="enemyBeacon" cx="400" cy="166" r="3.8" fill="#df695b"/>
+              </g>
+              <!-- Camouflaged Outpost -->
+              <polygon points="354,234 372,204 428,204 446,234" fill="#3b2c2d" stroke="#8c5853" stroke-width="1.8"/>
+              <rect x="383" y="212" width="34" height="12" rx="2" fill="#171113" stroke="#8c5853"/>
+              <path d="M387,218 L393,215 L398,221 L404,214 L413,219" fill="none" stroke="#df695b" stroke-width="1.6"/>
+
+              <!-- Label Plate -->
+              <rect x="314" y="240" width="172" height="30" rx="7" fill="#1d1517" stroke="#6f4d4b" stroke-width="1.4" id="enemyPlate"/>
+              <text x="400" y="254" text-anchor="middle" fill="#f7cfc9" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif">2. PENYADAP MUSUH</text>
+              <text x="400" y="265" text-anchor="middle" fill="#c79e99" font-size="8.5" font-family="system-ui, sans-serif">Menangkap Sinyal Udara</text>
+            </g>
+
+            <!-- ==================== 3. RIGHT: ALLIED RECEIVER ==================== -->
+            <g id="svgReceiver">
+              <!-- Receiver Antenna -->
+              <line x1="682" y1="134" x2="682" y2="188" stroke="#c8be9d" stroke-width="3"/>
+              <line x1="670" y1="146" x2="694" y2="146" stroke="#c8be9d" stroke-width="2"/>
+              <circle id="receiverBeacon" cx="682" cy="132" r="4.5" fill="#6ec48b"/>
+
+              <!-- Field Command Tent -->
+              <polygon points="622,232 682,182 742,232" fill="#2e4438" stroke="#688773" stroke-width="2"/>
+              <polygon points="666,232 682,202 698,232" fill="#15231c"/>
+              <circle id="receiverLamp" cx="682" cy="216" r="4" fill="#6ec48b" opacity="0.6"/>
+
+              <!-- Label Plate -->
+              <rect x="598" y="240" width="168" height="30" rx="7" fill="#132026" stroke="#536e5e" stroke-width="1.4" id="receiverPlate"/>
+              <text x="682" y="254" text-anchor="middle" fill="#dff5e5" font-size="10.5" font-weight="800" font-family="system-ui, sans-serif">3. POS PENERIMA</text>
+              <text x="682" y="265" text-anchor="middle" fill="#a8c9b2" font-size="8.5" font-family="system-ui, sans-serif">Memiliki Kunci Sandi</text>
+            </g>
+
+            <!-- Flying Encrypted Signal Packet -->
+            <g id="signalPacket" opacity="0" transform="translate(118, 134)">
+              <rect x="-34" y="-15" width="68" height="24" rx="12" fill="#e3bd70" stroke="#fff5d6" stroke-width="2" filter="url(#glowGold)"/>
+              <text id="packetText" x="0" y="1" text-anchor="middle" fill="#182220" font-size="9.5" font-weight="900" font-family="ui-monospace, monospace">SDVXN...</text>
+            </g>
+
+            <!-- Intercepted Ghost Packet Dropping to Enemy -->
+            <g id="interceptPacket" opacity="0" transform="translate(400, 81)">
+              <rect x="-30" y="-12" width="60" height="20" rx="10" fill="#df695b" stroke="#ffd8d3" stroke-width="1.6" filter="url(#glowRed)"/>
+              <text x="0" y="1" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="800" font-family="ui-monospace, monospace">SADAP!</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Interactive Cipher Wheel & Live Letter-by-Letter Visualizer -->
+        <div class="cipher-lab">
+          <div class="wheel-box">
+            <svg id="cipherWheelSvg" viewBox="0 0 140 140" width="124" height="124" aria-label="Roda Sandi Caesar interaktif">
+              <!-- Outer Brass Ring (Plaintext A-Z) -->
+              <circle cx="70" cy="70" r="64" fill="#29383c" stroke="#e3bd70" stroke-width="2.5"/>
+              <circle cx="70" cy="70" r="46" fill="#182429" stroke="#78845a" stroke-width="1.5"/>
+              <g id="wheelOuterLetters"></g>
+              <!-- Inner Rotating Ring (Ciphertext shifted by Key) -->
+              <g id="wheelInnerGroup" style="transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 70px 70px;">
+                <circle cx="70" cy="70" r="44" fill="#233336" stroke="#e3bd70" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <g id="wheelInnerLetters"></g>
+              </g>
+              <!-- Center Hub -->
+              <circle cx="70" cy="70" r="20" fill="#e3bd70" stroke="#182429" stroke-width="2"/>
+              <text id="wheelCenterKey" x="70" y="74" text-anchor="middle" fill="#182429" font-size="11" font-weight="900" font-family="ui-monospace, monospace">+3</text>
+              <!-- Top Alignment Pointer -->
+              <polygon points="70,2 65,10 75,10" fill="#df695b"/>
+            </svg>
+            <div class="wheel-caption" id="wheelMappingLabel">Luar: A → Dalam: D</div>
+          </div>
+
+          <div class="letter-stream-box">
+            <div class="stream-header">
+              <span class="stream-title" id="streamModeTitle">Transformasi Huruf (Pratinjau Kunci)</span>
+              <span class="stream-formula" id="streamFormula">C = (P + 3) mod 26</span>
+            </div>
+            <div class="letter-tiles" id="letterTiles" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- Narrative Status Banner -->
+        <div class="status" id="status" aria-live="polite">
+          <span>🎙️ Semua dokumen masih <strong>terkunci</strong>. Tekan <strong>“Jalankan Misi Otomatis”</strong> atau <strong>“Langkah Berikut”</strong> untuk memulai tahapan secara dramatis.</span>
+        </div>
+
+        <!-- 4 Field Dossier Cards (Progressive Dramatic Reveal) -->
+        <div class="transcript">
+          <!-- Card 1: Plaintext -->
+          <div class="paper locked" id="cardPlain">
+            <strong>
+              <span>1. Catatan Pengirim · Plaintext</span>
+              <span id="badgePlain">🔒 MENUNGGU</span>
+            </strong>
+            <div class="seal-overlay" id="sealPlain">🔒 Menunggu operator membuka buku sandi...</div>
+            <code id="plainView" style="display:none;"></code>
+            <span class="doc-stamp stamp-secret" id="stampPlain">RAHASIA · PESAN ASLI</span>
+          </div>
+
+          <!-- Card 2: Ciphertext -->
+          <div class="paper locked" id="cardCipher">
+            <strong>
+              <span>2. Hasil Enkripsi · Ciphertext</span>
+              <span id="badgeCipher">🔒 TERKUNCI</span>
+            </strong>
+            <div class="seal-overlay" id="sealCipher">⏳ Menunggu proses enkripsi Roda Sandi...</div>
+            <code id="cipherView" style="display:none;"></code>
+            <span class="doc-stamp stamp-cipher" id="stampCipher">TERSANDI · SIAP PANCAR</span>
+          </div>
+
+          <!-- Card 3: Enemy Intercept -->
+          <div class="paper enemy-paper locked" id="cardEnemy">
+            <strong>
+              <span>3. Monitor Penyadap Musuh</span>
+              <span id="badgeEnemy">📡 STANDBY</span>
+            </strong>
+            <div class="seal-overlay" id="sealEnemy">📡 Radar penyadap memindai frekuensi radio...</div>
+            <code id="enemyView" style="display:none;"></code>
+            <span class="doc-stamp stamp-denied" id="stampEnemy">AKSES DITOLAK · TANPA KUNCI</span>
+          </div>
+
+          <!-- Card 4: Receiver Decrypted -->
+          <div class="paper receiver-paper locked" id="cardReceiver">
+            <strong>
+              <span>4. Pesan Diterima · Hasil Dekripsi</span>
+              <span id="badgeReceiver">🔐 TERSEGEL</span>
+            </strong>
+            <div class="seal-overlay" id="sealReceiver">🔐 [ TERENKRIPSI / TERKUNCI ] — Menunggu sinyal</div>
+            <code id="decodedView" style="display:none;"></code>
+            <span class="doc-stamp stamp-success" id="stampReceiver">DEKRIPSI BERHASIL · TERBUKA</span>
+          </div>
+        </div>
+
+        <!-- Interactive 4-Stage Progress Bar -->
+        <div class="steps" id="steps">
+          <button type="button" class="step on" onclick="jumpToStage(0)">1. Siapkan Pesan</button>
+          <button type="button" class="step" onclick="jumpToStage(1)">2. Enkripsi (+K)</button>
+          <button type="button" class="step" onclick="jumpToStage(2)">3. Penyadapan</button>
+          <button type="button" class="step" onclick="jumpToStage(3)">4. Dekripsi (−K)</button>
+        </div>
+      </div>
+
+      <div class="callout" id="lesson">
+        💡 <strong>Konsep Utama:</strong> Enkripsi melindungi kerahasiaan pesan saat dikirimkan melalui saluran komunikasi publik atau gelombang radio yang rawan disadap.
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Educational Section + Interactive Enemy Brute-Force Lab -->
+  <div class="bottom-grid">
+    <section class="box">
+      <h2>📚 Uji Pemahaman: Peran &amp; Keamanan Sandi</h2>
+      <p class="small">
+        Penyadap memperoleh <em>ciphertext</em>, tetapi tidak langsung mengetahui kunci. Namun, karena alfabet hanya memiliki <strong>26 huruf</strong>, sandi Caesar hanya memiliki <strong>25 kemungkinan kunci</strong> sehingga sangat mudah dipecahkan dengan <em>brute force</em> maupun analisis frekuensi huruf.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Peran</th>
+            <th>Informasi yang Diketahui</th>
+            <th>Kemampuan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Pengirim</strong></td>
+            <td>Plaintext + Kunci (K)</td>
+            <td>Mengenkripsi pesan menjadi ciphertext</td>
+          </tr>
+          <tr>
+            <td><strong>Penyadap</strong></td>
+            <td>Ciphertext hasil sadapan</td>
+            <td>Mencoba seluruh 25 kunci (brute force)</td>
+          </tr>
+          <tr>
+            <td><strong>Penerima</strong></td>
+            <td>Ciphertext + Kunci (K)</td>
+            <td>Mendekripsi kembali ke plaintext</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="history-note">
+        <strong>Catatan Sejarah Kriptografi:</strong> Mesin elektromekanis seperti <em>Enigma</em> digunakan pada Perang Dunia II dengan miliaran kombinasi rotor yang berubah setiap ketukan tombol. <strong>Caesar Cipher</strong> pada simulasi ini adalah model substitusi klasik sederhana untuk memvisualisasikan alur komunikasi rahasia dan distribusi kunci—<em>bukan</em> simulasi teknis mesin Enigma.
+      </div>
+    </section>
+
+    <!-- Interactive Enemy Cryptanalysis Lab -->
+    <section class="box">
+      <h2>🕵️ Lab Penyadap: Serangan Brute Force</h2>
+      <p class="small">
+        Uji seberapa cepat musuh dapat membobol <em>ciphertext</em> saat ini tanpa mengetahui kunci yang Anda pilih!
+      </p>
+      <div class="bf-panel">
+        <button type="button" class="bf-btn" onclick="runBruteForce()">
+          ⚡ Coba Pecahkan Sandi (Uji Semua 25 Kunci)
+        </button>
+        <div class="bf-list" id="bfResults" aria-live="polite">
+          <div class="bf-row">
+            <span>Tekan tombol di atas untuk memindai seluruh 25 kemungkinan pergeseran huruf...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  // ============================================================================
+  // 1. STATE & CONSTANTS
+  // ============================================================================
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let missionTimer = null;
+  let letterAnimTimer = null;
+  let packetAnimFrame = null;
+  let docTextTimer = null;
+  let currentStepIndex = -1; // -1 = idle, 0..5 = narrative steps
+  let stepDuration = 2500;
+  let audioEnabled = false;
+  let audioCtx = null;
+
+  // ============================================================================
+  // 2. WEB AUDIO API RADIO & MORSE SOUND SYNTHESIZER
+  // ============================================================================
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const btn = document.getElementById("audioToggle");
+    if (audioEnabled) {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "🔊 Suara Radio: Aktif";
+      playTone(680, 0.08, "sine", 0.07);
+    } else {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "🔇 Suara Radio: Mati";
+    }
+  }
+
+  // ============================================================================
+  // 6. DRAMATIC DOSSIER REVEAL & TYPEWRITER / SCRAMBLE EFFECTS
+  // ============================================================================
+  function lockDossierCard(cardId, badgeId, sealId, codeId, stampId, badgeText, sealText) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+    const stamp = document.getElementById(stampId);
+
+    card.classList.add("locked");
+    card.classList.remove("reveal-pop", "active-gold");
+    badge.textContent = badgeText;
+    seal.style.display = "flex";
+    seal.textContent = sealText;
+    code.style.display = "none";
+    code.textContent = "";
+    code.classList.remove("typing-cursor");
+    stamp.classList.remove("stamped");
+  }
+
+  function unlockDossierCard(cardId, badgeId, sealId, codeId, badgeText, highlightGold = false) {
+    const card = document.getElementById(cardId);
+    const badge = document.getElementById(badgeId);
+    const seal = document.getElementById(sealId);
+    const code = document.getElementById(codeId);
+
+    const wasLocked = card.classList.contains("locked");
+    card.classList.remove("locked");
+    if (highlightGold) card.classList.add("active-gold");
+
+    if (wasLocked) {
+      card.classList.remove("reveal-pop");
+      void card.offsetWidth; // trigger reflow for animation restart
+      card.classList.add("reveal-pop");
+    }
+
+    badge.textContent = badgeText;
+    seal.style.display = "none";
+    code.style.display = "block";
+    return code;
+  }
+
+  function animateTypewriterText(codeEl, finalText, stampId, durationMs, onDone) {
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    codeEl.classList.add("typing-cursor");
+    codeEl.textContent = "";
+
+    const chars = finalText.split("");
+    let idx = 0;
+    const interval = Math.max(24, Math.floor(durationMs / Math.max(1, chars.length)));
+
+    docTextTimer = setInterval(() => {
+      if (idx >= chars.length) {
+        clearInterval(docTextTimer);
+        docTextTimer = null;
+        codeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        if (onDone) onDone();
+        return;
+      }
+      codeEl.textContent += chars[idx];
+      if (chars[idx] !== " " && idx % 2 === 0) {
+        playTone(620 + (idx % 5) * 45, 0.025, "square", 0.025);
+      }
+      idx++;
+    }, interval);
+  }
+
+  function animateScrambleReveal(codeEl, startText, targetText, stampId, durationMs, isSuccessDecrypt = false) {
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    const stamp = document.getElementById(stampId);
+    stamp.classList.remove("stamped");
+    codeEl.classList.add("typing-cursor");
+
+    const len = targetText.length;
+    const totalFrames = Math.max(12, Math.floor(durationMs / 45));
+    let frame = 0;
+
+    docTextTimer = setInterval(() => {
+      frame++;
+      const progress = frame / totalFrames;
+      const lockedCount = Math.floor(progress * len);
+      let output = "";
+
+      for (let i = 0; i < len; i++) {
+        const targetCh = targetText[i];
+        if (targetCh === " ") {
+          output += " ";
+        } else if (i < lockedCount) {
+          output += targetCh;
+        } else if (startText && startText[i] && progress < 0.25) {
+          output += startText[i];
+        } else {
+          output += ALPHABET[Math.floor(Math.random() * 26)];
+        }
+      }
+
+      codeEl.textContent = output;
+      if (frame % 3 === 0) {
+        playTone(isSuccessDecrypt ? 480 + progress * 340 : 240 + Math.random() * 180, 0.03, "triangle", 0.03);
+      }
+
+      if (frame >= totalFrames) {
+        clearInterval(docTextTimer);
+        docTextTimer = null;
+        codeEl.textContent = targetText;
+        codeEl.classList.remove("typing-cursor");
+        stamp.classList.add("stamped");
+        if (isSuccessDecrypt) playSuccessChime();
+      }
+    }, 45);
+  }
+
+  // ============================================================================
+  // 7. MISSION PLAYBACK ENGINE (6 NARRATIVE BEATS -> 4 STAGES)
+  // ============================================================================
+  function setStepPills(stageIdx) {
+    document.querySelectorAll("#steps .step").forEach((btn, idx) => {
+      btn.classList.toggle("on", idx === stageIdx);
+      btn.classList.toggle("done", idx < stageIdx);
+    });
+  }
+
+  function clearActiveCardHighlights() {
+    ["cardPlain", "cardCipher", "cardEnemy", "cardReceiver"].forEach((id) => {
+      document.getElementById(id).classList.remove("active-gold");
+    });
+  }
+
+  function applyNarrativeBeat(beatIndex) {
+    const plain = getPlaintext();
+    const key = getKey();
+    const cipher = caesarShift(plain, key);
+    const decoded = caesarShift(cipher, -key);
+
+    const statusEl = document.getElementById("status");
+    const lessonEl = document.getElementById("lesson");
+    const sceneBox = document.getElementById("sceneBox");
+
+    statusEl.className = "status";
+    clearActiveCardHighlights();
+    currentStepIndex = beatIndex;
+
+    if (beatIndex === 0) {
+      // STAGE 1: Plaintext Dramatically Typed at Sender HQ; others stay LOCKED
+      setStepPills(0);
+      highlightStation("sender");
+      sceneBox.classList.remove("tx-active");
+      updateWheelVisual(key, false);
+      renderLetterStream(plain, key, "preview", false);
+
+      lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⏳ Menunggu proses enkripsi Roda Sandi...");
+      lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Radar penyadap memindai frekuensi radio...");
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERENKRIPSI / TERKUNCI ] — Menunggu sinyal");
+
+      const plainCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI TERBUKA", true);
+      animateTypewriterText(plainCode, plain, "stampPlain", Math.min(1300, stepDuration * 0.58));
+
+      statusEl.innerHTML = `<span>🪖 <strong>Tahap 1 (Pesan Asli Disiapkan):</strong> Operator membuka buku sandi dan mengetik pesan asli <em>(plaintext)</em> dengan kunci <strong>+${key}</strong>.</span>`;
+    } else if (beatIndex === 1) {
+      // STAGE 2: Ensure Plaintext is shown, then dramatically encrypt into Card 2
+      setStepPills(1);
+      highlightStation("sender");
+      updateWheelVisual(key, false);
+      renderLetterStream(plain, key, "encrypt", true);
+
+      const plainCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI", false);
+      plainCode.textContent = plain;
+      document.getElementById("stampPlain").classList.add("stamped");
+
+      lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Radar penyadap memindai frekuensi radio...");
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERENKRIPSI / TERKUNCI ] — Menunggu sinyal");
+
+      const cipherCode = unlockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "🔐 TERSANDI (+K)", true);
+      animateScrambleReveal(cipherCode, plain, cipher, "stampCipher", Math.min(1350, stepDuration * 0.6), false);
+
+      statusEl.innerHTML = `<span>🔐 <strong>Tahap 2 (Enkripsi Roda Sandi):</strong> Setiap huruf digeser maju <strong>+${key}</strong> posisi menghasilkan <em>ciphertext</em> siap pancar.</span>`;
+      playMorseBurst();
+    } else if (beatIndex === 2) {
+      // STAGE 3A: Transmission & Enemy Interception! Card 3 unlocks in red alert
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+      animatePacketAcrossSky(cipher, Math.min(2000, stepDuration * 0.85));
+
+      // Keep Card 1 & 2 visible
+      const pCode = unlockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "🟢 ASLI", false);
+      pCode.textContent = plain;
+      document.getElementById("stampPlain").classList.add("stamped");
+      const cCode = unlockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "🔐 TERSANDI", false);
+      cCode.textContent = cipher;
+      document.getElementById("stampCipher").classList.add("stamped");
+
+      // Card 4 shows encrypted packet just arrived, still SEALED!
+      lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", `🔐 Paket sandi tiba: "${cipher.slice(0, 14)}…" — Menunggu dekripsi!`);
+
+      // Unlock Card 3 (Enemy Monitor) with dramatic scramble
+      const enemyCode = unlockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "🚨 SINYAL TERTANGKAP!", false);
+      animateScrambleReveal(enemyCode, "", cipher, "stampEnemy", Math.min(1200, stepDuration * 0.55), false);
+
+      statusEl.innerHTML = `<span>📡 <strong>Tahap 3 (Penyadapan Udara!):</strong> Sinyal radio melintas! Monitor musuh menangkap teks sandi <code>${cipher}</code> namun gagal memahaminya.</span>`;
+      setTimeout(() => playInterceptAlert(), Math.min(850, stepDuration * 0.38));
+    } else if (beatIndex === 3) {
+      // STAGE 3B: Enemy cryptanalysis warning
+      setStepPills(2);
+      highlightStation("enemy");
+      statusEl.classList.add("alert-mode");
+
+      const enemyCode = unlockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "🚨 GAGAL DIBACA", false);
+      enemyCode.textContent = `${cipher}  [TERKUNCI]`;
+      document.getElementById("stampEnemy").classList.add("stamped");
+
+      statusEl.innerHTML = `<span>🕵️ <strong>Analisis Penyadap Musuh:</strong> Tanpa mengetahui kunci <strong>+${key}</strong>, pesan tampak acak. Namun sandi Caesar hanya punya 25 kunci dan rentan <em>brute force</em>!</span>`;
+      lessonEl.innerHTML = `⚠️ <strong>Kerentanan:</strong> Musuh mendapatkan ciphertext! Karena hanya ada 25 kemungkinan pergeseran, penyadap dapat mencoba semua kunci (uji di panel <em>Lab Penyadap</em> di bawah).`;
+    } else if (beatIndex === 4) {
+      // STAGE 4A: Receiver unlocks seal and starts reversing key (-K)
+      setStepPills(3);
+      highlightStation("receiver");
+      sceneBox.classList.remove("tx-active");
+      updateWheelVisual(key, true);
+      renderLetterStream(cipher, -key, "decrypt", true);
+
+      const receiverCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "🔓 MEMBUKA SANDI (−K)...", false);
+      animateScrambleReveal(receiverCode, cipher, decoded, "stampReceiver", Math.min(1450, stepDuration * 0.65), true);
+
+      statusEl.innerHTML = `<span>📻 <strong>Tahap 4 (Dekripsi Pos Penerima):</strong> Segel dibuka! Roda Sandi diputar mundur <strong>−${key}</strong> untuk memulihkan setiap huruf ke pesan asli.</span>`;
+      playMorseBurst();
+    } else if (beatIndex === 5) {
+      // STAGE 4B: Mission Complete - Full Plaintext Revealed & Stamped
+      setStepPills(3);
+      highlightStation("receiver");
+      statusEl.classList.add("success-mode");
+
+      const receiverCode = unlockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "✅ DITERIMA · TERBUKA", false);
+      receiverCode.textContent = decoded;
+      document.getElementById("stampReceiver").classList.add("stamped");
+
+      statusEl.innerHTML = `<span>✅ <strong>Misi Selesai — Pesan Diterima Utuh:</strong> Pos penerima berhasil membuka sandi menjadi <strong>“${decoded}”</strong>!</span>`;
+      lessonEl.innerHTML = `💡 <strong>Kesimpulan DKS:</strong> Enkripsi menjaga kerahasiaan selama transmisi di kanal terbuka. Keamanan kriptografi modern bergantung pada algoritma yang kuat dan kerahasiaan kunci.`;
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", gainVal = 0.07, delay = 0) {
+    if (!audioEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {
+      // Ignore audio errors if blocked by browser policy
+    }
+  }
+
+  function playMorseBurst() {
+    // Classic Morse "S-O-S / TX" rhythmic dots & dashes
+    const pattern = [0.06, 0.06, 0.15, 0.06, 0.15];
+    let t = 0;
+    pattern.forEach((len) => {
+      playTone(760, len, "sine", 0.065, t);
+      t += len + 0.055;
+    });
+  }
+
+  function playInterceptAlert() {
+    playTone(320, 0.14, "sawtooth", 0.05, 0);
+    playTone(250, 0.22, "sawtooth", 0.05, 0.16);
+  }
+
+  function playSuccessChime() {
+    playTone(523.25, 0.12, "triangle", 0.08, 0);
+    playTone(659.25, 0.12, "triangle", 0.08, 0.11);
+    playTone(783.99, 0.24, "triangle", 0.08, 0.22);
+  }
+
+  // ============================================================================
+  // 3. CAESAR CIPHER CORE & CIPHER WHEEL INITIALIZATION
+  // ============================================================================
+  function caesarShift(str, shift) {
+    const cleanShift = ((shift % 26) + 26) % 26;
+    return str.replace(/[a-z]/gi, (ch) => {
+      const base = ch <= "Z" ? 65 : 97;
+      return String.fromCharCode(((ch.charCodeAt(0) - base + cleanShift) % 26) + base);
+    });
+  }
+
+  function getPlaintext() {
+    const raw = document.getElementById("message").value.toUpperCase();
+    return raw.trim() ? raw : "PASUKAN BERGERAK";
+  }
+
+  function getKey() {
+    let val = parseInt(document.getElementById("shiftNum").value, 10);
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > 25) val = 25;
+    return val;
+  }
+
+  function buildCipherWheel() {
+    const outerGroup = document.getElementById("wheelOuterLetters");
+    const innerGroup = document.getElementById("wheelInnerLetters");
+    outerGroup.innerHTML = "";
+    innerGroup.innerHTML = "";
+
+    for (let i = 0; i < 26; i++) {
+      const angleDeg = (i * 360) / 26 - 90;
+      const angleRad = (angleDeg * Math.PI) / 180;
+
+      // Outer ring letter (Plaintext)
+      const ox = 70 + 55 * Math.cos(angleRad);
+      const oy = 70 + 55 * Math.sin(angleRad) + 2.5;
+      const oText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      oText.setAttribute("x", ox.toFixed(1));
+      oText.setAttribute("y", oy.toFixed(1));
+      oText.setAttribute("text-anchor", "middle");
+      oText.setAttribute("fill", i === 0 ? "#df695b" : "#f2e6c8");
+      oText.setAttribute("font-size", "6.8");
+      oText.setAttribute("font-weight", i === 0 ? "900" : "700");
+      oText.setAttribute("font-family", "ui-monospace, monospace");
+      oText.textContent = ALPHABET[i];
+      outerGroup.appendChild(oText);
+
+      // Inner ring letter (Ciphertext)
+      const ix = 70 + 35.5 * Math.cos(angleRad);
+      const iy = 70 + 35.5 * Math.sin(angleRad) + 2.3;
+      const iText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      iText.setAttribute("x", ix.toFixed(1));
+      iText.setAttribute("y", iy.toFixed(1));
+      iText.setAttribute("text-anchor", "middle");
+      iText.setAttribute("fill", "#9ee3b4");
+      iText.setAttribute("font-size", "6.4");
+      iText.setAttribute("font-weight", "700");
+      iText.setAttribute("font-family", "ui-monospace, monospace");
+      iText.textContent = ALPHABET[i];
+      innerGroup.appendChild(iText);
+    }
+  }
+
+  function updateWheelVisual(key, isDecrypt = false) {
+    // Rotate inner ring counter-clockwise by `key` slots so shifted letter aligns with top 'A'
+    const stepDeg = 360 / 26;
+    const rotDeg = -key * stepDeg;
+    document.getElementById("wheelInnerGroup").style.transform = `rotate(${rotDeg}deg)`;
+    document.getElementById("wheelCenterKey").textContent = isDecrypt ? `-${key}` : `+${key}`;
+    const mappedChar = ALPHABET[key % 26];
+    document.getElementById("wheelMappingLabel").textContent = isDecrypt
+      ? `Dalam: ${mappedChar} → Luar: A`
+      : `Luar: A → Dalam: ${mappedChar}`;
+    document.getElementById("keyBadge").textContent = `KUNCI: +${key}`;
+  }
+
+  // ============================================================================
+  // 4. LETTER-BY-LETTER STREAM VISUALIZER
+  // ============================================================================
+  function renderLetterStream(sourceText, shiftAmount, mode = "preview", animateSweep = false) {
+    if (letterAnimTimer) {
+      clearInterval(letterAnimTimer);
+      letterAnimTimer = null;
+    }
+
+    const container = document.getElementById("letterTiles");
+    const titleEl = document.getElementById("streamModeTitle");
+    const formulaEl = document.getElementById("streamFormula");
+    const absKey = Math.abs(shiftAmount);
+
+    if (mode === "decrypt") {
+      titleEl.textContent = "Proses Dekripsi Penerima (Geser Mundur)";
+      formulaEl.textContent = `P = (C - ${absKey} + 26) mod 26`;
+    } else if (mode === "encrypt") {
+      titleEl.textContent = "Proses Enkripsi Pengirim (Geser Maju)";
+      formulaEl.textContent = `C = (P + ${absKey}) mod 26`;
+    } else {
+      titleEl.textContent = "Pratinjau Substitusi Huruf (Kunci +" + absKey + ")";
+      formulaEl.textContent = `C = (P + ${absKey}) mod 26`;
+    }
+
+    // Limit visual tile count to 28 characters for crisp readability
+    const displayChars = sourceText.slice(0, 28).split("");
+    container.innerHTML = "";
+
+    const tileEls = displayChars.map((ch) => {
+      const div = document.createElement("div");
+      if (ch === " ") {
+        div.className = "char-pair space";
+        div.innerHTML = "&nbsp;";
+        container.appendChild(div);
+        return null;
+      }
+      const shifted = caesarShift(ch, shiftAmount);
+      div.className = "char-pair" + (mode === "decrypt" ? " decoded-char" : "");
+      div.innerHTML = `
+        <span class="top-c">${ch}</span>
+        <span class="arrow-c">↓</span>
+        <span class="bot-c">${animateSweep ? "?" : shifted}</span>
+      `;
+      div.dataset.target = shifted;
+      container.appendChild(div);
+      return div;
+    });
+
+    if (animateSweep) {
+      let idx = 0;
+      const validTiles = tileEls.filter(Boolean);
+      letterAnimTimer = setInterval(() => {
+        validTiles.forEach((el) => el.classList.remove("active-char"));
+        if (idx >= validTiles.length) {
+          clearInterval(letterAnimTimer);
+          letterAnimTimer = null;
+          return;
+        }
+        const currentTile = validTiles[idx];
+        currentTile.classList.add("active-char");
+        currentTile.querySelector(".bot-c").textContent = currentTile.dataset.target;
+        idx++;
+      }, Math.max(45, Math.floor((stepDuration * 0.65) / Math.max(1, validTiles.length))));
+    }
+  }
+
+  // ============================================================================
+  // 5. SVG BATTLEFIELD PACKET ANIMATION & STATION HIGHLIGHTING
+  // ============================================================================
+  function highlightStation(activeStation) {
+    const senderPlate = document.getElementById("senderPlate");
+    const enemyPlate = document.getElementById("enemyPlate");
+    const receiverPlate = document.getElementById("receiverPlate");
+
+    senderPlate.setAttribute("stroke", activeStation === "sender" ? "#e3bd70" : "#52635d");
+    senderPlate.setAttribute("stroke-width", activeStation === "sender" ? "2.4" : "1.3");
+
+    enemyPlate.setAttribute("stroke", activeStation === "enemy" ? "#df695b" : "#5e4342");
+    enemyPlate.setAttribute("stroke-width", activeStation === "enemy" ? "2.4" : "1.3");
+
+    receiverPlate.setAttribute("stroke", activeStation === "receiver" ? "#6ec48b" : "#4b6656");
+    receiverPlate.setAttribute("stroke-width", activeStation === "receiver" ? "2.4" : "1.3");
+  }
+
+  function animatePacketAcrossSky(cipherPreviewText, durationMs) {
+    if (packetAnimFrame) {
+      cancelAnimationFrame(packetAnimFrame);
+      packetAnimFrame = null;
+    }
+
+    const packet = document.getElementById("signalPacket");
+    const interceptPkt = document.getElementById("interceptPacket");
+    const pktText = document.getElementById("packetText");
+    const sceneBox = document.getElementById("sceneBox");
+
+    pktText.textContent = (cipherPreviewText.replace(/\s+/g, "").slice(0, 6) || "SANDI") + "…";
+    packet.setAttribute("opacity", "1");
+    interceptPkt.setAttribute("opacity", "0");
+    sceneBox.classList.add("tx-active");
+
+    const startTime = performance.now();
+    // Quadratic Bezier curve from (118, 134) via control (400, 28) to (682, 134)
+    const p0 = { x: 118, y: 134 };
+    const p1 = { x: 400, y: 28 };
+    const p2 = { x: 682, y: 134 };
+
+    function frame(now) {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const inv = 1 - t;
+      const x = inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x;
+      const y = inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y;
+      packet.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+
+      // When passing overhead enemy radar (t >= 0.48), trigger interception drop
+      if (t >= 0.48) {
+        const dropProgress = Math.min(1, (t - 0.48) / 0.45);
+        const dropY = 81 + dropProgress * 82;
+        interceptPkt.setAttribute("opacity", (1 - dropProgress * 0.25).toFixed(2));
+        interceptPkt.setAttribute("transform", `translate(400, ${dropY.toFixed(1)})`);
+      }
+
+      if (t < 1) {
+        packetAnimFrame = requestAnimationFrame(frame);
+      } else {
+        packet.setAttribute("opacity", "0");
+        setTimeout(() => {
+          interceptPkt.setAttribute("opacity", "0");
+        }, 650);
+      }
+    }
+
+    packetAnimFrame = requestAnimationFrame(frame);
+  }
+
+  // ============================================================================
+  // 6. MISSION PLAYBACK ENGINE (6 NARRATIVE BEATS -> 4 STAGES)
+  // ============================================================================
+  function startMission() {
+    stopTimers();
+    let beat = 0;
+    applyNarrativeBeat(beat);
+    missionTimer = setInterval(() => {
+      beat++;
+      if (beat > 5) {
+        stopTimers();
+        return;
+      }
+      applyNarrativeBeat(beat);
+    }, stepDuration);
+  }
+
+  function stepForward() {
+    stopTimers();
+    const nextBeat = currentStepIndex < 5 ? currentStepIndex + 1 : 0;
+    applyNarrativeBeat(nextBeat);
+  }
+
+  function jumpToStage(stageIdx) {
+    stopTimers();
+    const stageToBeat = [0, 1, 2, 4];
+    applyNarrativeBeat(stageToBeat[stageIdx] ?? 0);
+  }
+
+  function resetMission() {
+    stopTimers();
+    currentStepIndex = -1;
+    const plain = getPlaintext();
+    const key = getKey();
+    const sceneBox = document.getElementById("sceneBox");
+    sceneBox.classList.remove("tx-active");
+    document.getElementById("signalPacket").setAttribute("opacity", "0");
+    document.getElementById("interceptPacket").setAttribute("opacity", "0");
+
+    highlightStation("none");
+    setStepPills(0);
+    updateWheelVisual(key, false);
+    renderLetterStream(plain, key, "preview", false);
+
+    // Lock all 4 dossier cards cleanly so they appear step-by-step during mission
+    lockDossierCard("cardPlain", "badgePlain", "sealPlain", "plainView", "stampPlain", "🔒 MENUNGGU", "🔒 Menunggu operator membuka buku sandi...");
+    lockDossierCard("cardCipher", "badgeCipher", "sealCipher", "cipherView", "stampCipher", "🔒 TERKUNCI", "⏳ Menunggu proses enkripsi Roda Sandi...");
+    lockDossierCard("cardEnemy", "badgeEnemy", "sealEnemy", "enemyView", "stampEnemy", "📡 STANDBY", "📡 Radar penyadap memindai frekuensi radio...");
+    lockDossierCard("cardReceiver", "badgeReceiver", "sealReceiver", "decodedView", "stampReceiver", "🔐 TERSEGEL", "🔐 [ TERENKRIPSI / TERKUNCI ] — Menunggu sinyal");
+
+    const statusEl = document.getElementById("status");
+    statusEl.className = "status";
+    statusEl.innerHTML = `<span>🎙️ Semua dokumen siap dan <strong>terkunci</strong>. Tekan <strong>“Jalankan Misi Otomatis”</strong> atau <strong>“Langkah Berikut”</strong> untuk melihat proses dari Pesan Asli hingga Diterima Terbuka.</span>`;
+    document.getElementById("lesson").innerHTML = `💡 <strong>Konsep Utama:</strong> Enkripsi melindungi kerahasiaan pesan saat dikirimkan melalui saluran komunikasi publik atau gelombang radio yang rawan disadap.`;
+  }
+
+  function stopTimers() {
+    if (missionTimer) {
+      clearInterval(missionTimer);
+      missionTimer = null;
+    }
+    if (letterAnimTimer) {
+      clearInterval(letterAnimTimer);
+      letterAnimTimer = null;
+    }
+    if (docTextTimer) {
+      clearInterval(docTextTimer);
+      docTextTimer = null;
+    }
+    if (packetAnimFrame) {
+      cancelAnimationFrame(packetAnimFrame);
+      packetAnimFrame = null;
+    }
+  }
+
+  // ============================================================================
+  // 8. CONTROL SYNCING & BRUTE-FORCE CRYPTANALYSIS SIMULATOR
+  // ============================================================================
+  function setPreset(text) {
+    document.getElementById("message").value = text;
+    onMessageInput();
+  }
+
+  function onMessageInput() {
+    const plain = getPlaintext();
+    const key = getKey();
+    if (currentStepIndex >= 0) {
+      document.getElementById("plainView").textContent = plain;
+    }
+    if (currentStepIndex <= 0) {
+      renderLetterStream(plain, key, "preview", false);
+    }
+  }
+
+  function syncShiftFromSelect() {
+    const sel = document.getElementById("shiftSelect").value;
+    if (sel !== "custom") {
+      document.getElementById("shiftNum").value = sel;
+    }
+    onKeyChanged();
+  }
+
+  function syncShiftFromNum() {
+    const num = getKey();
+    const sel = document.getElementById("shiftSelect");
+    const presets = ["3", "5", "7", "13"];
+    sel.value = presets.includes(String(num)) ? String(num) : "custom";
+    onKeyChanged();
+  }
+
+  function onKeyChanged() {
+    const plain = getPlaintext();
+    const key = getKey();
+    updateWheelVisual(key, false);
+    renderLetterStream(plain, key, "preview", false);
+  }
+
+  function setSpeed(ms) {
+    stepDuration = ms;
+    document.getElementById("spdSlow").classList.toggle("active", ms === 3600);
+    document.getElementById("spdNormal").classList.toggle("active", ms === 2500);
+    document.getElementById("spdFast").classList.toggle("active", ms === 1300);
+  }
+
+  function runBruteForce() {
+    const plain = getPlaintext();
+    const actualKey = getKey();
+    const interceptedCipher = caesarShift(plain, actualKey);
+    const listEl = document.getElementById("bfResults");
+    listEl.innerHTML = "";
+
+    let k = 1;
+    playMorseBurst();
+
+    const scanTimer = setInterval(() => {
+      if (k > 25) {
+        clearInterval(scanTimer);
+        return;
+      }
+      const candidate = caesarShift(interceptedCipher, -k);
+      const isMatch = k === actualKey;
+
+      const row = document.createElement("div");
+      row.className = "bf-row" + (isMatch ? " cracked" : "");
+      row.innerHTML = `
+        <span><strong>Kunci -${String(k).padStart(2, "0")}:</strong> ${candidate}</span>
+        ${isMatch ? '<span class="bf-tag">TERBACA!</span>' : ""}
+      `;
+      listEl.appendChild(row);
+      listEl.scrollTop = listEl.scrollHeight;
+
+      if (isMatch) {
+        playInterceptAlert();
+      }
+      k++;
+    }, 55);
+  }
+
+  // Initialize on page load
+  window.addEventListener("DOMContentLoaded", () => {
+    buildCipherWheel();
+    resetMission();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animasi Enkripsi Simetris dan Asimetris</title>
+<style>
+:root{--ink:#172554;--blue:#2563eb;--cyan:#0891b2;--green:#15803d;--gold:#d97706;--bg:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px}
+h1{font-size:clamp(1.5rem,3vw,2.2rem);margin:0 0 8px;color:var(--ink)}
+.lead{color:#475569;margin:0 0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#e2e8f0;color:#172033}
+button.active{background:var(--blue);color:white}button.action{background:var(--ink);color:white}button:focus{outline:3px solid #93c5fd;outline-offset:2px}
+.panel{background:white;border:1px solid #dbe3ef;border-radius:18px;padding:20px;box-shadow:0 8px 24px #0f172a0b}
+h2{margin:0 0 4px;color:var(--ink)}.sub{color:#64748b;margin:0 0 16px}
+.controls{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.stage{display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;gap:8px;align-items:center;margin:20px 0}
+.node{min-height:150px;border:2px solid #cbd5e1;border-radius:15px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#f8fafc;position:relative}
+.node strong{font-size:1.05rem}.node small{color:#475569}
+.node .symbol{font-size:2rem}
+.node.active{border-color:var(--blue);background:#eff6ff;box-shadow:0 0 0 4px #bfdbfe}
+.node.done{border-color:#16a34a;background:#f0fdf4}
+.arrow{height:4px;background:#cbd5e1;position:relative;border-radius:8px}
+.arrow:after{content:"";position:absolute;right:-1px;top:-5px;border-left:11px solid #94a3b8;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.packet{position:absolute;top:-18px;left:0;width:20px;height:20px;border-radius:50%;background:#f59e0b;border:3px solid white;box-shadow:0 2px 8px #0003;opacity:0}
+.arrow.moving .packet{opacity:1;animation:travel 1.2s linear infinite}
+@keyframes travel{from{left:0}to{left:calc(100% - 20px)}}
+.keyrow{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.key{border-radius:12px;padding:9px 14px;background:#fef3c7;color:#854d0e;border:1px solid #fcd34d;font-weight:650}
+.key.public{background:#dbeafe;color:#1e40af;border-color:#93c5fd}.key.private{background:#dcfce7;color:#166534;border-color:#86efac}
+.status{padding:13px 15px;background:#f1f5f9;border-radius:12px;color:#334155;min-height:54px}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.step{font-size:.85rem;border-radius:20px;background:#e2e8f0;padding:6px 10px;color:#475569}
+.step.current{background:#dbeafe;color:#1d4ed8;font-weight:700}
+.note{font-size:.9rem;color:#64748b;margin-top:14px}
+@media(max-width:700px){.stage{grid-template-columns:1fr;gap:10px}.arrow{width:4px;height:38px;margin:auto}.arrow:after{right:-5px;top:auto;bottom:-1px;border-top:11px solid #94a3b8;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:0}.arrow.moving .packet{animation:travelY 1.2s linear infinite}@keyframes travelY{from{top:0;left:-8px}to{top:calc(100% - 20px);left:-8px}}.node{min-height:115px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Bagaimana Enkripsi Bekerja?</h1>
+<p class="lead">Animasi pembelajaran: ikuti perjalanan pesan dari teks asli hingga menjadi ciphertext, lalu kembali menjadi plaintext.</p>
+<div class="tabs">
+<button id="symTab" class="active" onclick="switchMode('sym')">1. Kunci Simetris (AES)</button>
+<button id="asymTab" onclick="switchMode('asym')">2. Kunci Asimetris (RSA)</button>
+</div>
+<section class="panel">
+<h2 id="title">Enkripsi Simetris</h2>
+<p class="sub" id="subtitle">Satu kunci rahasia yang sama digunakan untuk enkripsi dan dekripsi.</p>
+<div class="controls">
+<button class="action" onclick="play()">▶ Putar animasi</button>
+<button onclick="pause()">Ⅱ Jeda</button>
+<button onclick="reset()">↺ Ulangi</button>
+</div>
+<div class="stage" id="stage">
+<div class="node" id="n0"><div class="symbol">📝</div><strong>Plaintext</strong><small>Pesan asli<br>“Halo, mahasiswa!”</small></div>
+<div class="arrow" id="a0"><span class="packet"></span></div>
+<div class="node" id="n1"><div class="symbol">🔐</div><strong>Enkripsi AES</strong><small>Pesan diproses dengan kunci rahasia</small></div>
+<div class="arrow" id="a1"><span class="packet"></span></div>
+<div class="node" id="n2"><div class="symbol">🔒</div><strong>Ciphertext</strong><small>Pesan tersandi<br>tidak terbaca langsung</small></div>
+</div>
+<div class="keyrow" id="keys"><div class="key">🔑 Kunci rahasia yang sama</div></div>
+<div class="status" id="status" aria-live="polite">Tekan “Putar animasi” untuk melihat tahap pertama.</div>
+<div class="steps" id="steps"></div>
+<p class="note" id="note">Catatan: ilustrasi ini menjelaskan alur konsep. AES sebenarnya menggunakan proses matematis dan parameter teknis, bukan sekadar mengganti huruf.</p>
+</section>
+</main>
+<script>
+let mode='sym',timer=null,index=0;
+const sym=[
+{active:[0],arrows:[],msg:'1/4 — Pengirim menyiapkan plaintext, yaitu pesan asli yang ingin dilindungi.'},
+{active:[0,1],arrows:[0],msg:'2/4 — Plaintext masuk ke proses enkripsi AES. Pengirim dan penerima menggunakan kunci rahasia yang sama.'},
+{active:[1,2],arrows:[1],msg:'3/4 — AES menghasilkan ciphertext. Jika pesan disadap, isinya tidak dapat langsung dipahami tanpa kunci.'},
+{active:[2],arrows:[],msg:'4/4 — Penerima menjalankan dekripsi AES menggunakan kunci rahasia yang sama untuk memperoleh kembali plaintext.'}
+];
+const asym=[
+{active:[0],arrows:[],msg:'1/4 — Pengirim menyiapkan plaintext yang akan dikirim kepada penerima.'},
+{active:[0,1],arrows:[0],msg:'2/4 — Pesan dienkripsi menggunakan public key milik penerima. Public key boleh dibagikan.'},
+{active:[1,2],arrows:[1],msg:'3/4 — Ciphertext dikirim. Pesan tersandi tidak dapat dibuka hanya dengan public key.'},
+{active:[2],arrows:[],msg:'4/4 — Penerima menggunakan private key pasangannya untuk mendekripsi ciphertext menjadi plaintext.'}
+];
+function switchMode(m){pause();mode=m;index=0;document.getElementById('symTab').classList.toggle('active',m==='sym');document.getElementById('asymTab').classList.toggle('active',m==='asym');document.getElementById('title').textContent=m==='sym'?'Enkripsi Simetris (AES)':'Enkripsi Asimetris (RSA)';document.getElementById('subtitle').textContent=m==='sym'?'Satu kunci rahasia yang sama digunakan untuk enkripsi dan dekripsi.':'Menggunakan sepasang kunci: public key dan private key.';document.getElementById('n1').querySelector('strong').textContent=m==='sym'?'Enkripsi AES':'Enkripsi RSA';document.getElementById('keys').innerHTML=m==='sym'?'<div class="key">🔑 Kunci rahasia yang sama untuk enkripsi & dekripsi</div>':'<div class="key public">🔓 Public key — untuk enkripsi</div><div class="key private">🔑 Private key — untuk dekripsi</div>';document.getElementById('note').textContent=m==='sym'?'Catatan: ilustrasi ini menjelaskan alur konsep. AES sebenarnya menggunakan proses matematis dan parameter teknis, bukan sekadar mengganti huruf.':'Catatan: ilustrasi ini menunjukkan skenario kerahasiaan RSA. Dalam praktik, RSA-OAEP sering digunakan untuk enkripsi; sistem nyata biasanya menggabungkan RSA dengan enkripsi simetris.';reset()}
+function render(){let data=(mode==='sym'?sym:asym)[index];for(let i=0;i<3;i++){let n=document.getElementById('n'+i);n.classList.toggle('active',data.active.includes(i));n.classList.toggle('done',i<Math.max(...data.active))}for(let i=0;i<2;i++)document.getElementById('a'+i).classList.toggle('moving',data.arrows.includes(i));document.getElementById('status').textContent=data.msg;document.getElementById('steps').innerHTML=(mode==='sym'?['Plaintext','Enkripsi AES','Ciphertext','Dekripsi AES']:['Plaintext','Enkripsi RSA','Ciphertext','Dekripsi RSA']).map((s,i)=>`<span class="step ${i===index?'current':''}">${i+1}. ${s}</span>`).join('')}
+function play(){if(timer)return;if(index>=4)index=0;render();timer=setInterval(()=>{index++;if(index>=4){pause();index=3;render();document.getElementById('status').textContent+=(mode==='sym'?' Proses selesai: plaintext berhasil dipulihkan dengan kunci yang sama.':' Proses selesai: plaintext berhasil dipulihkan dengan private key.');return}render()},1900)}
+function pause(){if(timer){clearInterval(timer);timer=null}}
+function reset(){pause();index=0;render();document.getElementById('status').textContent='Animasi diatur ulang. Tekan “Putar animasi” untuk memulai.'}
+render();
+</script>
+</body>
+</html>
