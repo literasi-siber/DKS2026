@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Dasar Keamanan Siber — Pilar Availability &amp; Ketahanan Infrastruktur</title>
+  <style>
+    /* =====================================================================
+       VARIABEL TEMA & RESET DASAR (100% MANDIRI TANPA ASET EKSTERNAL)
+       ===================================================================== */
+    :root {
+      --bg-main: #070d19;
+      --bg-card: #0e1729;
+      --bg-card-alt: #131f37;
+      --bg-input: #0a1120;
+      --border: #1e2d4a;
+      --border-strong: #2d436e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.14);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --rose: #ef4444;
+      --rose-bg: rgba(239, 68, 68, 0.16);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.16);
+
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* =====================================================================
+       STRUKTUR KONTAINER & HEADER
+       ===================================================================== */
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 1rem 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0f1b33 0%, #0b1324 65%, #111c36 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.1rem 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .cia-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.14rem 0.55rem;
+      border-radius: 999px;
+      margin-bottom: 0.25rem;
+    }
+
+    .topbar h1 {
+      font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .topbar .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    .global-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .pill-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.42rem 0.7rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .pill-control input[type="range"] {
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       TOMBOL & NAVIGASI 4 TAB
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 36px;
+      user-select: none;
+    }
+
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: #1a2a49;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    .btn-primary:hover {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+    }
+
+    .btn-emerald:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .btn-amber:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-purple {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(168, 85, 247, 0.55);
+      color: #e9d5ff;
+    }
+
+    .btn-purple:hover {
+      background: rgba(168, 85, 247, 0.32);
+    }
+
+    .btn-active-mode {
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 820px) {
+      .tab-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .tab-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 0.78rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .tab-btn .tab-code {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tab-btn .tab-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: inherit;
+    }
+
+    .tab-btn .tab-desc {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .tab-btn.active[data-tab="cdn"] {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.16), var(--bg-card));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.14);
+    }
+    .tab-btn.active[data-tab="cdn"] .tab-code { color: var(--cyan); }
+
+    .tab-btn.active[data-tab="ha"] {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), var(--bg-card));
+      border-color: var(--amber);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.14);
+    }
+    .tab-btn.active[data-tab="ha"] .tab-code { color: var(--amber); }
+
+    .tab-btn.active[data-tab="ft"] {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), var(--bg-card));
+      border-color: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.14);
+    }
+    .tab-btn.active[data-tab="ft"] .tab-code { color: var(--emerald); }
+
+    .tab-btn.active[data-tab="lb"] {
+      background: linear-gradient(145deg, rgba(168, 85, 247, 0.16), var(--bg-card));
+      border-color: var(--purple);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(168, 85, 247, 0.14);
+    }
+    .tab-btn.active[data-tab="lb"] .tab-code { color: var(--purple); }
+
+    /* =====================================================================
+       PANEL KONTROL SPESIFIK TAB
+       ===================================================================== */
+    .lab-toolbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toolbar-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+    }
+
+    /* =====================================================================
+       GRID UTAMA: TOPOLOGI SVG + TELEMETRI METRIK
+       ===================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1060px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.82rem;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: pulseAnim 1.6s infinite;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.32); opacity: 0.6; }
+    }
+
+    .status-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 360px;
+      background: radial-gradient(circle at 50% 45%, #12213d 0%, #091120 75%);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+    }
+
+    .canvas-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 0.15rem 0.2rem;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* =====================================================================
+       KOLOM KANAN: TELEMETRI METRIK LANGSUNG
+       ===================================================================== */
+    .telemetry-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 0.85rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.95rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .panel-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dist-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.76rem;
+    }
+
+    .dist-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* =====================================================================
+       BAGIAN BAWAH: RINGKASAN KONSEP & LIVE EVENT LOG
+       ===================================================================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 1020px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .concept-box p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+
+    .concept-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .concept-list li {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .concept-list li strong {
+      color: var(--text-main);
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .log-stream {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.6rem 0.75rem;
+      height: 215px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .log-line {
+      padding: 0.28rem 0.45rem;
+      border-radius: 6px;
+      border-left: 3px solid var(--cyan);
+      background: rgba(255, 255, 255, 0.02);
+      word-break: break-word;
+    }
+
+    .log-line.hit { border-left-color: var(--emerald); color: #a7f3d0; }
+    .log-line.miss { border-left-color: var(--amber); color: #fde68a; }
+    .log-line.alert { border-left-color: var(--rose); color: #fecaca; }
+    .log-line.info { border-left-color: var(--cyan); color: #bae6fd; }
+    .log-line.purple { border-left-color: var(--purple); color: #e9d5ff; }
+
+    .log-time {
+      color: var(--text-dim);
+      margin-right: 0.35rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER UTAMA -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="cia-pill">Pilar Availability &amp; Ketahanan Infrastruktur — CIA Triad</span>
+          <h1>Lab Dasar Keamanan Siber</h1>
+          <p class="subtitle">Simulasi Interaktif CDN, High Availability (HA), Fault Tolerance (FT), dan Load Balancing (LB)</p>
+        </div>
+      </div>
+
+      <div class="global-controls">
+        <button id="btnPlayPause" class="btn btn-primary" type="button" onclick="toggleSimRunning()">
+          Jeda Simulasi
+        </button>
+        <div class="pill-control">
+          <span>Kecepatan:</span>
+          <input id="speedSlider" type="range" min="0.5" max="2.5" step="0.25" value="1" oninput="setSimSpeed(this.value)" />
+          <span id="speedLabel" style="font-family: var(--font-mono); color: var(--cyan); font-weight: 700;">1.0x</span>
+        </div>
+        <button class="btn" type="button" onclick="resetCurrentTab()">Reset Tab</button>
+      </div>
+    </header>
+
+    <!-- NAVIGASI 4 TAB -->
+    <nav class="tab-bar" role="tablist" aria-label="Modul Simulasi Infrastruktur">
+      <button class="tab-btn active" data-tab="cdn" type="button" role="tab" onclick="switchTab('cdn')">
+        <span class="tab-code">Tab 01 • Edge &amp; Caching</span>
+        <span class="tab-title">CDN</span>
+        <span class="tab-desc">Content Delivery Network, Cache HIT/MISS &amp; Gangguan Edge</span>
+      </button>
+
+      <button class="tab-btn" data-tab="ha" type="button" role="tab" onclick="switchTab('ha')">
+        <span class="tab-code">Tab 02 • Redundansi Node</span>
+        <span class="tab-title">High Availability (HA)</span>
+        <span class="tab-desc">Heartbeat Timeout, Virtual IP &amp; Failover Otomatis</span>
+      </button>
+
+      <button class="tab-btn" data-tab="ft" type="button" role="tab" onclick="switchTab('ft')">
+        <span class="tab-code">Tab 03 • Zero Downtime</span>
+        <span class="tab-title">Fault Tolerance (FT)</span>
+        <span class="tab-desc">Anycast / Multi-Origin Active-Active &amp; Injeksi Tanpa Putus</span>
+      </button>
+
+      <button class="tab-btn" data-tab="lb" type="button" role="tab" onclick="switchTab('lb')">
+        <span class="tab-code">Tab 04 • Distribusi Trafik</span>
+        <span class="tab-title">Load Balancing (LB)</span>
+        <span class="tab-desc">Round Robin, Weighted 3:2:1, Health Check &amp; 10 Request Burst</span>
+      </button>
+    </nav>
+
+    <!-- KONTROL INTERAKTIF SPESIFIK PER TAB -->
+    <section id="tabToolbar" class="lab-toolbar" aria-label="Kontrol Simulasi Aktif"></section>
+
+    <!-- GRID UTAMA: TOPOLOGI SVG + TELEMETRI METRIK -->
+    <main class="main-grid">
+      <section class="stage-card">
+        <div class="status-strip">
+          <div class="status-left">
+            <span id="statusDot" class="pulse-dot" style="background: var(--emerald);"></span>
+            <span id="statusText">Memuat simulasi jaringan...</span>
+          </div>
+          <span id="statusBadge" class="status-tag">AKTIF</span>
+        </div>
+
+        <div class="canvas-box">
+          <svg id="simSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148, 163, 184, 0.06)" stroke-width="1" />
+              </pattern>
+              <filter id="glowSoft" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <rect width="960" height="540" fill="url(#gridPattern)" />
+            <g id="linksLayer"></g>
+            <g id="nodesLayer"></g>
+            <g id="packetsLayer"></g>
+          </svg>
+        </div>
+
+        <div class="legend-row">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot" style="background: #38bdf8;"></span>Request / Trafik</span>
+            <span class="legend-item"><span class="dot" style="background: #10b981;"></span>Cache HIT / Sukses</span>
+            <span class="legend-item"><span class="dot" style="background: #f59e0b;"></span>Cache MISS / Failover</span>
+            <span class="legend-item"><span class="dot" style="background: #a855f7;"></span>Heartbeat / Sync</span>
+            <span class="legend-item"><span class="dot" style="background: #ef4444;"></span>Gangguan / Drop</span>
+          </div>
+          <span>Klik node server/edge pada diagram untuk uji gangguan cepat</span>
+        </div>
+      </section>
+
+      <!-- PANEL TELEMETRI METRIK LANGSUNG -->
+      <aside class="telemetry-col">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Ketersediaan (Availability)</span>
+            <span id="kpiAvail" class="kpi-value" style="color: var(--emerald);">100.0%</span>
+            <span id="kpiAvailSub" class="kpi-sub">0 / 0 paket gagal</span>
+          </div>
+
+          <div class="kpi-card">
+            <span id="kpi2Label" class="kpi-label">Latensi Rata-Rata</span>
+            <span id="kpi2Val" class="kpi-value" style="color: var(--cyan);">0 ms</span>
+            <span id="kpi2Sub" class="kpi-sub">Respons jaringan</span>
+          </div>
+
+          <div class="kpi-card">
+            <span id="kpi3Label" class="kpi-label">Total Request</span>
+            <span id="kpi3Val" class="kpi-value">0</span>
+            <span id="kpi3Sub" class="kpi-sub">Paket tersimulasi</span>
+          </div>
+
+          <div class="kpi-card">
+            <span id="kpi4Label" class="kpi-label">Paket Gagal / Drop</span>
+            <span id="kpi4Val" class="kpi-value" style="color: var(--rose);">0</span>
+            <span id="kpi4Sub" class="kpi-sub">Dampak gangguan</span>
+          </div>
+        </div>
+
+        <div id="dynamicBreakdownCard" class="panel-card">
+          <div class="panel-title">
+            <span id="breakdownTitle">Distribusi &amp; Telemetri Khusus</span>
+            <span id="breakdownTag" style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan);">REAL-TIME</span>
+          </div>
+          <div id="breakdownBody" style="display: flex; flex-direction: column; gap: 0.65rem;"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- RINGKASAN KONSEP KEAMANAN SIBER & LIVE EVENT LOG -->
+    <section class="bottom-grid">
+      <div id="conceptCard" class="panel-card concept-box"></div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Live Event Log Jaringan</span>
+          <button class="btn" type="button" style="padding: 0.25rem 0.55rem; min-height: 28px; font-size: 0.72rem;" onclick="clearEventLogs()">
+            Bersihkan Log
+          </button>
+        </div>
+        <div id="eventLogBox" class="log-stream" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =====================================================================
+       STATE APLIKASI TERPUSAT UNTUK 4 TAB SIMULASI
+       ===================================================================== */
+    const state = {
+      activeTab: 'cdn',
+      running: true,
+      speed: 1.0,
+      packets: [],
+      logs: [],
+      spawnAccumulator: 0,
+      auxAccumulator: 0,
+
+      // 1. STATE TAB CDN
+      cdn: {
+        cacheMode: 'auto', // 'auto' | 'hit' | 'miss'
+        cachedPaths: { edgeJkt: true, edgeSgp: true },
+        nodes: {
+          userJkt:  { id: 'userJkt',  label: 'User Jakarta',   sub: 'APAC • ID',      x: 115, y: 120, kind: 'client', status: 'online' },
+          userSgp:  { id: 'userSgp',  label: 'User Singapura', sub: 'APAC • SG',      x: 115, y: 270, kind: 'client', status: 'online' },
+          userErop: { id: 'userErop', label: 'User Frankfurt', sub: 'EU • DE',        x: 115, y: 420, kind: 'client', status: 'online' },
+          edgeJkt:  { id: 'edgeJkt',  label: 'Edge PoP JKT',   sub: 'Cache: READY',   x: 455, y: 120, kind: 'edge',   status: 'online' },
+          edgeSgp:  { id: 'edgeSgp',  label: 'Edge PoP SGP',   sub: 'Cache: READY',   x: 455, y: 270, kind: 'edge',   status: 'online' },
+          edgeFra:  { id: 'edgeFra',  label: 'Edge PoP FRA',   sub: 'Cache: WARMING', x: 455, y: 420, kind: 'edge',   status: 'online' },
+          origin:   { id: 'origin',   label: 'Origin Server',  sub: 'App & DB Pusat', x: 815, y: 270, kind: 'origin', status: 'online' }
+        },
+        stats: { total: 0, ok: 0, failed: 0, hits: 0, misses: 0, latencySum: 0, latencyCount: 0 }
+      },
+
+      // 2. STATE TAB HIGH AVAILABILITY (HA)
+      ha: {
+        heartbeatTimeout: 2.0, // detik (1.0 - 4.0)
+        failoverRemaining: 0,
+        activeNode: 'primary', // 'primary' | 'secondary'
+        nodes: {
+          clients:   { id: 'clients',   label: 'Klien Aplikasi',    sub: 'Trafik Masuk',   x: 120, y: 270, kind: 'client',  status: 'online' },
+          vip:       { id: 'vip',       label: 'Virtual IP (VIP)',  sub: '10.10.10.1',     x: 350, y: 270, kind: 'router',  status: 'online' },
+          primary:   { id: 'primary',   label: 'Primary Node',      sub: 'ROLE: ACTIVE',   x: 615, y: 145, kind: 'server',  status: 'online' },
+          secondary: { id: 'secondary', label: 'Secondary Node',    sub: 'ROLE: STANDBY',  x: 615, y: 395, kind: 'server',  status: 'standby' },
+          db:        { id: 'db',        label: 'Shared Storage',    sub: 'Cluster State',  x: 845, y: 270, kind: 'storage', status: 'online' }
+        },
+        stats: { total: 0, ok: 0, failed: 0, failovers: 0, latencySum: 0, latencyCount: 0 }
+      },
+
+      // 3. STATE TAB FAULT TOLERANCE (FT)
+      ft: {
+        mode: 'anycast', // 'anycast' | 'multi-origin'
+        nodes: {
+          clients:  { id: 'clients',  label: 'Global Clients',    sub: 'Anycast DNS',    x: 115, y: 270, kind: 'client', status: 'online' },
+          anycast:  { id: 'anycast',  label: 'Anycast Router',    sub: 'Active-Active',  x: 340, y: 270, kind: 'router', status: 'online' },
+          originA:  { id: 'originA',  label: 'Origin Site A',     sub: 'Active Lockstep',x: 615, y: 145, kind: 'origin', status: 'online' },
+          originB:  { id: 'originB',  label: 'Origin Site B',     sub: 'Active Lockstep',x: 615, y: 395, kind: 'origin', status: 'online' },
+          syncDb:   { id: 'syncDb',   label: 'Sync Replication',  sub: 'RPO = 0 | RTO 0',x: 845, y: 270, kind: 'storage',status: 'online' }
+        },
+        stats: { total: 0, ok: 0, failed: 0, faultInjections: 0, latencySum: 0, latencyCount: 0 }
+      },
+
+      // 4. STATE TAB LOAD BALANCING (LB)
+      lb: {
+        algo: 'wrr', // 'rr' | 'wrr' (3:2:1)
+        rrIndex: 0,
+        wrrSeq: ['srv1', 'srv1', 'srv1', 'srv2', 'srv2', 'srv3'], // Bobot 3 : 2 : 1
+        wrrIndex: 0,
+        burstQueue: 0,
+        nodes: {
+          clients: { id: 'clients', label: 'Klien Trafik',    sub: 'HTTP/HTTPS',      x: 120, y: 270, kind: 'client', status: 'online' },
+          lbNode:  { id: 'lbNode',  label: 'Load Balancer',   sub: 'Weighted 3:2:1',  x: 360, y: 270, kind: 'router', status: 'online' },
+          srv1:    { id: 'srv1',    label: 'Backend Server 1',sub: 'Bobot 3 (50%)',   x: 685, y: 115, kind: 'server', status: 'online', weight: 3, handled: 0 },
+          srv2:    { id: 'srv2',    label: 'Backend Server 2',sub: 'Bobot 2 (33%)',   x: 685, y: 270, kind: 'server', status: 'online', weight: 2, handled: 0 },
+          srv3:    { id: 'srv3',    label: 'Backend Server 3',sub: 'Bobot 1 (17%)',   x: 685, y: 425, kind: 'server', status: 'online', weight: 1, handled: 0 }
+        },
+        stats: { total: 0, ok: 0, failed: 0, latencySum: 0, latencyCount: 0 }
+      }
+    };
+
+    /* =====================================================================
+       UTILITAS WAKTU & LOG PERISTIWA
+       ===================================================================== */
+    function nowStamp() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function addLog(type, message) {
+      state.logs.unshift({ time: nowStamp(), type, message });
+      if (state.logs.length > 80) state.logs.pop();
+      renderLogs();
+    }
+
+    function clearEventLogs() {
+      state.logs = [];
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('eventLogBox');
+      if (!box) return;
+      if (state.logs.length === 0) {
+        box.innerHTML = '<div class="log-line info"><span class="log-time">[--:--:--]</span> Log peristiwa kosong. Jalankan simulasi atau klik tombol kontrol.</div>';
+        return;
+      }
+      box.innerHTML = state.logs.map(entry =>
+        `<div class="log-line ${entry.type}"><span class="log-time">[${entry.time}]</span>${escapeHtml(entry.message)}</div>`
+      ).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /* =====================================================================
+       KONTROL GLOBAL & PERPINDAHAN TAB
+       ===================================================================== */
+    function switchTab(tabKey) {
+      state.activeTab = tabKey;
+      state.packets = [];
+      state.spawnAccumulator = 0;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabKey);
+      });
+
+      const tabLabels = {
+        cdn: 'CDN (Content Delivery Network)',
+        ha: 'High Availability (HA)',
+        ft: 'Fault Tolerance (FT)',
+        lb: 'Load Balancing (LB)'
+      };
+      addLog('info', `Berpindah ke modul pembelajaran: ${tabLabels[tabKey]}`);
+
+      renderToolbar();
+      renderTopology();
+      renderConceptCard();
+      updateTelemetry();
+    }
+
+    function toggleSimRunning() {
+      state.running = !state.running;
+      const btn = document.getElementById('btnPlayPause');
+      if (btn) {
+        btn.textContent = state.running ? 'Jeda Simulasi' : 'Lanjutkan Simulasi';
+        btn.classList.toggle('btn-emerald', !state.running);
+        btn.classList.toggle('btn-primary', state.running);
+      }
+      addLog('info', state.running ? 'Simulasi dilanjutkan.' : 'Simulasi dijeda.');
+    }
+
+    function setSimSpeed(val) {
+      state.speed = parseFloat(val) || 1.0;
+      const lbl = document.getElementById('speedLabel');
+      if (lbl) lbl.textContent = state.speed.toFixed(1).replace(/\.0$/, '.0') + 'x';
+    }
+
+    function resetCurrentTab() {
+      state.packets = [];
+      const t = state.activeTab;
+
+      if (t === 'cdn') {
+        state.cdn.cacheMode = 'auto';
+        state.cdn.cachedPaths = { edgeJkt: true, edgeSgp: true };
+        Object.values(state.cdn.nodes).forEach(n => {
+          n.status = 'online';
+          if (n.id === 'edgeJkt' || n.id === 'edgeSgp') n.sub = 'Cache: READY';
+          if (n.id === 'edgeFra') n.sub = 'Cache: WARMING';
+        });
+        state.cdn.stats = { total: 0, ok: 0, failed: 0, hits: 0, misses: 0, latencySum: 0, latencyCount: 0 };
+        addLog('info', 'Modul CDN direset ke kondisi normal.');
+      } else if (t === 'ha') {
+        state.ha.heartbeatTimeout = 2.0;
+        state.ha.failoverRemaining = 0;
+        state.ha.activeNode = 'primary';
+        state.ha.nodes.primary.status = 'online';
+        state.ha.nodes.primary.sub = 'ROLE: ACTIVE';
+        state.ha.nodes.secondary.status = 'standby';
+        state.ha.nodes.secondary.sub = 'ROLE: STANDBY';
+        state.ha.nodes.db.status = 'online';
+        state.ha.stats = { total: 0, ok: 0, failed: 0, failovers: 0, latencySum: 0, latencyCount: 0 };
+        addLog('info', 'Cluster High Availability (HA) direset ke kondisi sehat.');
+      } else if (t === 'ft') {
+        state.ft.mode = 'anycast';
+        Object.values(state.ft.nodes).forEach(n => {
+          n.status = 'online';
+          if (n.id === 'originA' || n.id === 'originB') n.sub = 'Active Lockstep';
+        });
+        state.ft.stats = { total: 0, ok: 0, failed: 0, faultInjections: 0, latencySum: 0, latencyCount: 0 };
+        addLog('info', 'Infrastruktur Fault Tolerance (FT) direset ke mode Active-Active penuh.');
+      } else if (t === 'lb') {
+        state.lb.algo = 'wrr';
+        state.lb.rrIndex = 0;
+        state.lb.wrrIndex = 0;
+        state.lb.burstQueue = 0;
+        state.lb.nodes.lbNode.sub = 'Weighted 3:2:1';
+        ['srv1', 'srv2', 'srv3'].forEach(id => {
+          state.lb.nodes[id].status = 'online';
+          state.lb.nodes[id].handled = 0;
+        });
+        state.lb.nodes.srv1.sub = 'Bobot 3 (50%)';
+        state.lb.nodes.srv2.sub = 'Bobot 2 (33%)';
+        state.lb.nodes.srv3.sub = 'Bobot 1 (17%)';
+        state.lb.stats = { total: 0, ok: 0, failed: 0, latencySum: 0, latencyCount: 0 };
+        addLog('info', 'Load Balancer & backend server direset.');
+      }
+
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    /* =====================================================================
+       RENDER TOOLBAR KONTROL PER TAB
+       ===================================================================== */
+    function renderToolbar() {
+      const bar = document.getElementById('tabToolbar');
+      if (!bar) return;
+      const t = state.activeTab;
+
+      if (t === 'cdn') {
+        const edgeJktDown = state.cdn.nodes.edgeJkt.status === 'down';
+        const originDown = state.cdn.nodes.origin.status === 'down';
+        bar.innerHTML = `
+          <div class="toolbar-group">
+            <span class="toolbar-label" style="color: var(--cyan);">Mode Cache CDN:</span>
+            <button class="btn ${state.cdn.cacheMode === 'auto' ? 'btn-primary btn-active-mode' : ''}" type="button" onclick="setCdnCacheMode('auto')">Auto (Campuran)</button>
+            <button class="btn ${state.cdn.cacheMode === 'hit' ? 'btn-emerald btn-active-mode' : ''}" type="button" onclick="setCdnCacheMode('hit')">Paksa Cache HIT</button>
+            <button class="btn ${state.cdn.cacheMode === 'miss' ? 'btn-amber btn-active-mode' : ''}" type="button" onclick="setCdnCacheMode('miss')">Paksa Cache MISS</button>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn ${edgeJktDown ? 'btn-emerald' : 'btn-amber'}" type="button" onclick="toggleCdnEdgeJkt()">
+              ${edgeJktDown ? 'Pulihkan Edge JKT' : 'Gangguan Edge JKT'}
+            </button>
+            <button class="btn ${originDown ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="toggleCdnOrigin()">
+              ${originDown ? 'Pulihkan Origin' : 'Matikan Origin Server'}
+            </button>
+          </div>
+        `;
+      } else if (t === 'ha') {
+        const priDown = state.ha.nodes.primary.status === 'down';
+        bar.innerHTML = `
+          <div class="toolbar-group">
+            <span class="toolbar-label" style="color: var(--amber);">Kontrol HA &amp; Heartbeat:</span>
+            <div class="pill-control">
+              <span>Heartbeat Timeout:</span>
+              <input type="range" min="1.0" max="4.0" step="0.5" value="${state.ha.heartbeatTimeout}" oninput="setHaTimeout(this.value)" style="width: 85px;" />
+              <span id="haTimeoutLabel" style="font-family: var(--font-mono); color: #fde68a; font-weight: 700;">${state.ha.heartbeatTimeout.toFixed(1)}s</span>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn ${priDown ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="toggleHaPrimaryFailover()">
+              ${priDown ? 'Pulihkan Primary Node' : 'Simulasi Crash Primary (Failover)'}
+            </button>
+          </div>
+        `;
+      } else if (t === 'ft') {
+        const aDown = state.ft.nodes.originA.status === 'down';
+        const bDown = state.ft.nodes.originB.status === 'down';
+        bar.innerHTML = `
+          <div class="toolbar-group">
+            <span class="toolbar-label" style="color: var(--emerald);">Arsitektur FT:</span>
+            <button class="btn ${state.ft.mode === 'anycast' ? 'btn-emerald btn-active-mode' : ''}" type="button" onclick="setFtMode('anycast')">Anycast Active-Active</button>
+            <button class="btn ${state.ft.mode === 'multi-origin' ? 'btn-primary btn-active-mode' : ''}" type="button" onclick="setFtMode('multi-origin')">Multi-Origin Lockstep</button>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn ${aDown ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="injectFtFault('originA')">
+              ${aDown ? 'Pulihkan Origin Site A' : 'Injeksi Gangguan Origin A (0ms Downtime)'}
+            </button>
+            <button class="btn ${bDown ? 'btn-emerald' : 'btn-amber'}" type="button" onclick="injectFtFault('originB')">
+              ${bDown ? 'Pulihkan Origin Site B' : 'Injeksi Gangguan Origin B'}
+            </button>
+          </div>
+        `;
+      } else if (t === 'lb') {
+        const s1Down = state.lb.nodes.srv1.status === 'down';
+        const s2Down = state.lb.nodes.srv2.status === 'down';
+        const s3Down = state.lb.nodes.srv3.status === 'down';
+        bar.innerHTML = `
+          <div class="toolbar-group">
+            <span class="toolbar-label" style="color: #d8b4fe;">Algoritma LB:</span>
+            <button class="btn ${state.lb.algo === 'rr' ? 'btn-purple btn-active-mode' : ''}" type="button" onclick="setLbAlgo('rr')">Round Robin</button>
+            <button class="btn ${state.lb.algo === 'wrr' ? 'btn-purple btn-active-mode' : ''}" type="button" onclick="setLbAlgo('wrr')">Weighted Round Robin (3:2:1)</button>
+            <button class="btn btn-primary" type="button" onclick="triggerLbBurst10()">10 Request Burst</button>
+          </div>
+          <div class="toolbar-group">
+            <button class="btn ${s1Down ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="toggleLbServer('srv1')" style="padding: 0.4rem 0.65rem;">
+              Srv 1: ${s1Down ? 'DOWN' : 'UP'}
+            </button>
+            <button class="btn ${s2Down ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="toggleLbServer('srv2')" style="padding: 0.4rem 0.65rem;">
+              Srv 2: ${s2Down ? 'DOWN' : 'UP'}
+            </button>
+            <button class="btn ${s3Down ? 'btn-emerald' : 'btn-danger'}" type="button" onclick="toggleLbServer('srv3')" style="padding: 0.4rem 0.65rem;">
+              Srv 3: ${s3Down ? 'DOWN' : 'UP'}
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    /* =====================================================================
+       AKSI INTERAKTIF KHUSUS TIAP TAB
+       ===================================================================== */
+    // --- CDN ---
+    function setCdnCacheMode(mode) {
+      state.cdn.cacheMode = mode;
+      const labels = { auto: 'Auto (Campuran)', hit: 'Paksa Cache HIT', miss: 'Paksa Cache MISS' };
+      addLog('info', `[CDN] Mode cache diatur ke: ${labels[mode]}`);
+      renderToolbar();
+      updateTelemetry();
+    }
+
+    function toggleCdnEdgeJkt() {
+      const edge = state.cdn.nodes.edgeJkt;
+      if (edge.status === 'online') {
+        edge.status = 'down';
+        edge.sub = 'NODE DOWN!';
+        addLog('alert', '[CDN GANGGUAN] Edge PoP Jakarta mengalami gangguan! Trafik Jakarta dialihkan ke Edge PoP Singapura.');
+      } else {
+        edge.status = 'online';
+        edge.sub = state.cdn.cachedPaths.edgeJkt ? 'Cache: READY' : 'Cache: MISS';
+        addLog('info', '[CDN PULIH] Edge PoP Jakarta kembali normal.');
+      }
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    function toggleCdnOrigin() {
+      const orig = state.cdn.nodes.origin;
+      if (orig.status === 'online') {
+        orig.status = 'down';
+        orig.sub = 'ORIGIN OFFLINE!';
+        addLog('alert', '[CDN ORIGIN DOWN] Origin Server mati! Request Cache HIT tetap terlayani dari Edge, tetapi Cache MISS gagal.');
+      } else {
+        orig.status = 'online';
+        orig.sub = 'App & DB Pusat';
+        addLog('info', '[CDN ORIGIN PULIH] Origin Server kembali aktif.');
+      }
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    // --- HA ---
+    function setHaTimeout(val) {
+      state.ha.heartbeatTimeout = parseFloat(val);
+      const lbl = document.getElementById('haTimeoutLabel');
+      if (lbl) lbl.textContent = state.ha.heartbeatTimeout.toFixed(1) + 's';
+      updateTelemetry();
+    }
+
+    function toggleHaPrimaryFailover() {
+      const pri = state.ha.nodes.primary;
+      const sec = state.ha.nodes.secondary;
+
+      if (pri.status === 'online') {
+        pri.status = 'down';
+        pri.sub = 'CRASHED / DOWN';
+        state.ha.failoverRemaining = state.ha.heartbeatTimeout;
+        state.ha.stats.failovers++;
+        addLog('alert', `[HA CRASH] Primary Node tumbang! Menunggu Heartbeat Timeout (${state.ha.heartbeatTimeout.toFixed(1)}s) untuk memindahkan Virtual IP...`);
+      } else {
+        pri.status = 'online';
+        pri.sub = 'ROLE: ACTIVE';
+        sec.status = 'standby';
+        sec.sub = 'ROLE: STANDBY';
+        state.ha.activeNode = 'primary';
+        state.ha.failoverRemaining = 0;
+        addLog('info', '[HA PULIH] Primary Node kembali sehat dan mengambil alih peran ACTIVE.');
+      }
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    // --- FT ---
+    function setFtMode(mode) {
+      state.ft.mode = mode;
+      const desc = mode === 'anycast' ? 'Anycast Active-Active' : 'Multi-Origin Lockstep';
+      state.ft.nodes.anycast.sub = desc;
+      addLog('purple', `[FT MODE] Arsitektur Fault Tolerance diubah ke: ${desc}`);
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    function injectFtFault(nodeId) {
+      const target = state.ft.nodes[nodeId];
+      if (!target) return;
+      state.ft.stats.faultInjections++;
+
+      if (target.status === 'online') {
+        target.status = 'down';
+        target.sub = 'FAULT INJECTED!';
+        const otherId = nodeId === 'originA' ? 'originB' : 'originA';
+        const otherAlive = state.ft.nodes[otherId].status === 'online';
+        if (otherAlive) {
+          addLog('hit', `[FT ZERO DOWNTIME] Injeksi gangguan pada ${target.label}! Trafik langsung berjalan mulus via ${state.ft.nodes[otherId].label} (RTO = 0 ms, 0 paket drop).`);
+        } else {
+          addLog('alert', `[FT KRITIS] ${target.label} dan node pasangan sama-sama mati!`);
+        }
+      } else {
+        target.status = 'online';
+        target.sub = 'Active Lockstep';
+        addLog('info', `[FT RESYNC] ${target.label} pulih dan tersinkronisasi kembali (RPO = 0).`);
+      }
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    // --- LB ---
+    function setLbAlgo(algo) {
+      state.lb.algo = algo;
+      state.lb.nodes.lbNode.sub = algo === 'wrr' ? 'Weighted 3:2:1' : 'Round Robin 1:1:1';
+      addLog('purple', `[LB ALGO] Algoritma diubah menjadi ${algo === 'wrr' ? 'Weighted Round Robin (3:2:1)' : 'Round Robin'}.`);
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    function triggerLbBurst10() {
+      state.lb.burstQueue += 10;
+      addLog('info', '[LB BURST] 10 Request Burst ditambahkan ke antrean pengiriman Load Balancer.');
+      updateTelemetry();
+    }
+
+    function toggleLbServer(srvId) {
+      const srv = state.lb.nodes[srvId];
+      if (!srv) return;
+      if (srv.status === 'online') {
+        srv.status = 'down';
+        addLog('alert', `[LB HEALTH CHECK] ${srv.label} DOWN! Otomatis dikeluarkan dari rotasi trafik.`);
+      } else {
+        srv.status = 'online';
+        addLog('info', `[LB HEALTH CHECK] ${srv.label} kembali UP dan masuk ke pool server.`);
+      }
+      renderToolbar();
+      renderTopology();
+      updateTelemetry();
+    }
+
+    function handleNodeClick(nodeId) {
+      const t = state.activeTab;
+      if (t === 'cdn') {
+        if (nodeId === 'edgeJkt') toggleCdnEdgeJkt();
+        else if (nodeId === 'origin') toggleCdnOrigin();
+      } else if (t === 'ha') {
+        if (nodeId === 'primary') toggleHaPrimaryFailover();
+      } else if (t === 'ft') {
+        if (nodeId === 'originA' || nodeId === 'originB') injectFtFault(nodeId);
+      } else if (t === 'lb') {
+        if (nodeId === 'srv1' || nodeId === 'srv2' || nodeId === 'srv3') toggleLbServer(nodeId);
+      }
+    }
+
+    /* =====================================================================
+       RENDER TOPOLOGI SVG (KABEL & NODE)
+       ===================================================================== */
+    function renderTopology() {
+      const linksLayer = document.getElementById('linksLayer');
+      const nodesLayer = document.getElementById('nodesLayer');
+      if (!linksLayer || !nodesLayer) return;
+
+      linksLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+
+      const t = state.activeTab;
+
+      if (t === 'cdn') {
+        const n = state.cdn.nodes;
+        const jktUp = n.edgeJkt.status === 'online';
+        const sgpUp = n.edgeSgp.status === 'online';
+        const fraUp = n.edgeFra.status === 'online';
+        const origUp = n.origin.status === 'online';
+
+        // User -> Edge terdekat + failover JKT ke SGP jika JKT down
+        linksLayer.innerHTML += cable(n.userJkt.x + 62, n.userJkt.y, n.edgeJkt.x - 62, n.edgeJkt.y, jktUp ? '#38bdf8' : '#ef4444', jktUp ? 'JKT Edge' : 'DOWN');
+        if (!jktUp && sgpUp) {
+          linksLayer.innerHTML += cable(n.userJkt.x + 62, n.userJkt.y + 12, n.edgeSgp.x - 62, n.edgeSgp.y - 12, '#f59e0b', 'Failover SGP', true);
+        }
+        linksLayer.innerHTML += cable(n.userSgp.x + 62, n.userSgp.y, n.edgeSgp.x - 62, n.edgeSgp.y, sgpUp ? '#38bdf8' : '#ef4444', sgpUp ? 'SGP Edge' : 'DOWN');
+        linksLayer.innerHTML += cable(n.userErop.x + 62, n.userErop.y, n.edgeFra.x - 62, n.edgeFra.y, fraUp ? '#38bdf8' : '#ef4444', fraUp ? 'FRA Edge' : 'DOWN');
+
+        // Edge -> Origin (untuk Cache MISS / Fetch)
+        const origStroke = origUp ? '#94a3b8' : '#ef4444';
+        linksLayer.innerHTML += cable(n.edgeJkt.x + 62, n.edgeJkt.y, n.origin.x - 64, n.origin.y - 25, jktUp ? origStroke : '#334155', origUp ? 'Origin Sync' : 'ORIGIN DOWN', true);
+        linksLayer.innerHTML += cable(n.edgeSgp.x + 62, n.edgeSgp.y, n.origin.x - 64, n.origin.y, sgpUp ? origStroke : '#334155', origUp ? 'Origin Sync' : 'ORIGIN DOWN', true);
+        linksLayer.innerHTML += cable(n.edgeFra.x + 62, n.edgeFra.y, n.origin.x - 64, n.origin.y + 25, fraUp ? origStroke : '#334155', origUp ? 'Origin Sync' : 'ORIGIN DOWN', true);
+
+        Object.values(n).forEach(node => {
+          nodesLayer.innerHTML += nodeBox(node, node.kind === 'edge' || node.kind === 'origin');
+        });
+
+      } else if (t === 'ha') {
+        const n = state.ha.nodes;
+        const priUp = n.primary.status === 'online';
+        const secActive = state.ha.activeNode === 'secondary' && state.ha.failoverRemaining <= 0;
+        const priActive = priUp && state.ha.activeNode === 'primary';
+
+        linksLayer.innerHTML += cable(n.clients.x + 62, n.clients.y, n.vip.x - 62, n.vip.y, '#38bdf8', 'VIP Route');
+        linksLayer.innerHTML += cable(
+          n.vip.x + 62, n.vip.y - 14, n.primary.x - 64, n.primary.y + 12,
+          priActive ? '#10b981' : (priUp ? '#475569' : '#ef4444'),
+          priActive ? 'ACTIVE PATH' : (priUp ? 'Idle' : 'CRASHED')
+        );
+        linksLayer.innerHTML += cable(
+          n.vip.x + 62, n.vip.y + 14, n.secondary.x - 64, n.secondary.y - 12,
+          secActive ? '#10b981' : '#f59e0b',
+          secActive ? 'FAILOVER ACTIVE' : 'Standby VIP',
+          !secActive
+        );
+
+        // Sinyal Heartbeat vertikal
+        const hbOk = priUp;
+        linksLayer.innerHTML += cable(
+          n.primary.x, n.primary.y + 34, n.secondary.x, n.secondary.y - 34,
+          hbOk ? '#a855f7' : '#ef4444',
+          hbOk ? `Heartbeat (${state.ha.heartbeatTimeout.toFixed(1)}s)` : 'HB TIMEOUT!',
+          true
+        );
+
+        // Ke Shared Storage
+        linksLayer.innerHTML += cable(n.primary.x + 64, n.primary.y, n.db.x - 64, n.db.y - 16, priUp ? '#38bdf8' : '#334155', '', true);
+        linksLayer.innerHTML += cable(n.secondary.x + 64, n.secondary.y, n.db.x - 64, n.db.y + 16, '#38bdf8', '', true);
+
+        Object.values(n).forEach(node => {
+          nodesLayer.innerHTML += nodeBox(node, node.id === 'primary');
+        });
+
+      } else if (t === 'ft') {
+        const n = state.ft.nodes;
+        const aUp = n.originA.status === 'online';
+        const bUp = n.originB.status === 'online';
+
+        linksLayer.innerHTML += cable(n.clients.x + 62, n.clients.y, n.anycast.x - 62, n.anycast.y, '#38bdf8', state.ft.mode === 'anycast' ? 'Anycast BGP' : 'Lockstep Mesh');
+        linksLayer.innerHTML += cable(n.anycast.x + 62, n.anycast.y - 14, n.originA.x - 64, n.originA.y + 12, aUp ? '#10b981' : '#ef4444', aUp ? 'Active A' : 'FAULT');
+        linksLayer.innerHTML += cable(n.anycast.x + 62, n.anycast.y + 14, n.originB.x - 64, n.originB.y - 12, bUp ? '#10b981' : '#ef4444', bUp ? 'Active B' : 'FAULT');
+
+        // Replikasi sinkron antar Origin Site A & B
+        linksLayer.innerHTML += cable(
+          n.originA.x, n.originA.y + 34, n.originB.x, n.originB.y - 34,
+          (aUp && bUp) ? '#a855f7' : '#f59e0b',
+          (aUp && bUp) ? 'Sync RPO = 0' : 'Single Active (0ms)',
+          true
+        );
+
+        linksLayer.innerHTML += cable(n.originA.x + 64, n.originA.y, n.syncDb.x - 64, n.syncDb.y - 16, aUp ? '#10b981' : '#334155', '', true);
+        linksLayer.innerHTML += cable(n.originB.x + 64, n.originB.y, n.syncDb.x - 64, n.syncDb.y + 16, bUp ? '#10b981' : '#334155', '', true);
+
+        Object.values(n).forEach(node => {
+          nodesLayer.innerHTML += nodeBox(node, node.id === 'originA' || node.id === 'originB');
+        });
+
+      } else if (t === 'lb') {
+        const n = state.lb.nodes;
+        linksLayer.innerHTML += cable(n.clients.x + 62, n.clients.y, n.lbNode.x - 62, n.lbNode.y, '#38bdf8', 'Trafik Klien');
+
+        const targets = [
+          { node: n.srv1, lbl: state.lb.algo === 'wrr' ? 'Bobot 3 (50%)' : 'RR 1/3' },
+          { node: n.srv2, lbl: state.lb.algo === 'wrr' ? 'Bobot 2 (33%)' : 'RR 1/3' },
+          { node: n.srv3, lbl: state.lb.algo === 'wrr' ? 'Bobot 1 (17%)' : 'RR 1/3' }
+        ];
+
+        targets.forEach(item => {
+          const isUp = item.node.status === 'online';
+          linksLayer.innerHTML += cable(
+            n.lbNode.x + 62, n.lbNode.y,
+            item.node.x - 66, item.node.y,
+            isUp ? '#a855f7' : '#ef4444',
+            isUp ? item.lbl : 'UNHEALTHY'
+          );
+        });
+
+        Object.values(n).forEach(node => {
+          nodesLayer.innerHTML += nodeBox(node, node.kind === 'server');
+        });
+      }
+    }
+
+    function cable(x1, y1, x2, y2, color, label = '', dashed = false) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const dashAttr = dashed ? 'stroke-dasharray="6 5"' : '';
+      const labelSvg = label
+        ? `<g transform="translate(${mx}, ${my - 9})">
+             <rect x="-46" y="-10" width="92" height="16" rx="5" fill="#08101e" stroke="${color}" stroke-opacity="0.45" stroke-width="1" />
+             <text x="0" y="1" text-anchor="middle" fill="${color}" font-size="9.5" font-family="ui-monospace, monospace" font-weight="700">${escapeHtml(label)}</text>
+           </g>`
+        : '';
+
+      return `
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2.4" stroke-opacity="0.72" ${dashAttr} />
+        ${labelSvg}
+      `;
+    }
+
+    function nodeBox(node, clickable = false) {
+      let stroke = '#38bdf8';
+      let fill = '#0f1d36';
+      let badgeText = 'ONLINE';
+      let badgeColor = '#10b981';
+
+      if (node.status === 'down') {
+        stroke = '#ef4444';
+        fill = '#261018';
+        badgeText = 'DOWN';
+        badgeColor = '#ef4444';
+      } else if (node.status === 'standby') {
+        stroke = '#f59e0b';
+        fill = '#241c0d';
+        badgeText = 'STANDBY';
+        badgeColor = '#f59e0b';
+      } else if (node.kind === 'edge') {
+        stroke = '#38bdf8';
+      } else if (node.kind === 'origin') {
+        stroke = '#10b981';
+      } else if (node.kind === 'router') {
+        stroke = '#a855f7';
+      } else if (node.kind === 'storage') {
+        stroke = '#34d399';
+      }
+
+      const cursorStyle = clickable ? 'cursor: pointer;' : '';
+      const clickAttr = clickable ? `onclick="handleNodeClick('${node.id}')"` : '';
+
+      return `
+        <g transform="translate(${node.x}, ${node.y})" style="${cursorStyle}" ${clickAttr}>
+          <rect x="-66" y="-34" width="132" height="68" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+          <circle cx="52" cy="-22" r="4.5" fill="${badgeColor}" />
+          <text x="0" y="-11" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">${escapeHtml(node.label)}</text>
+          <text x="0" y="5" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace, monospace">${escapeHtml(node.sub)}</text>
+          <text x="0" y="21" text-anchor="middle" fill="${badgeColor}" font-size="9" font-family="ui-monospace, monospace" font-weight="700">${badgeText}</text>
+        </g>
+      `;
+    }
+
+    /* =====================================================================
+       LOOP ANIMASI & LOGIKA SIMULASI REAL-TIME
+       ===================================================================== */
+    let lastFrameTime = performance.now();
+
+    function stepSimulation(now) {
+      const rawDt = Math.min(0.08, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.running) {
+        const dt = rawDt * state.speed;
+        updateTabTimers(dt);
+        spawnPacketsByTab(dt);
+        updatePackets(dt);
+        updateTelemetry();
+      }
+
+      drawPackets();
+      requestAnimationFrame(stepSimulation);
+    }
+
+    function updateTabTimers(dt) {
+      if (state.activeTab === 'ha' && state.ha.failoverRemaining > 0) {
+        state.ha.failoverRemaining = Math.max(0, state.ha.failoverRemaining - dt);
+        if (state.ha.failoverRemaining === 0 && state.ha.nodes.primary.status === 'down') {
+          state.ha.activeNode = 'secondary';
+          state.ha.nodes.secondary.status = 'online';
+          state.ha.nodes.secondary.sub = 'ROLE: ACTIVE (FO)';
+          renderTopology();
+          addLog('hit', '[HA FAILOVER SELESAI] Heartbeat timeout terlewati. Secondary Node kini memegang Virtual IP (ACTIVE)!');
+        }
+      }
+    }
+
+    function spawnPacketsByTab(dt) {
+      const t = state.activeTab;
+
+      if (t === 'lb' && state.lb.burstQueue > 0) {
+        state.spawnAccumulator += dt * 7.5;
+        while (state.spawnAccumulator >= 1 && state.lb.burstQueue > 0) {
+          state.spawnAccumulator -= 1;
+          state.lb.burstQueue--;
+          spawnLbPacket();
+        }
+        return;
+      }
+
+      const interval = t === 'cdn' ? 0.65 : t === 'lb' ? 0.72 : 0.85;
+      state.spawnAccumulator += dt;
+      while (state.spawnAccumulator >= interval) {
+        state.spawnAccumulator -= interval;
+        if (t === 'cdn') spawnCdnPacket();
+        else if (t === 'ha') spawnHaPacket();
+        else if (t === 'ft') spawnFtPacket();
+        else if (t === 'lb') spawnLbPacket();
+      }
+
+      // Sinyal Heartbeat / Sync periodik
+      state.auxAccumulator += dt;
+      if (state.auxAccumulator >= 1.1) {
+        state.auxAccumulator = 0;
+        if (t === 'ha' && state.ha.nodes.primary.status === 'online') {
+          state.packets.push({
+            waypoints: [
+              { x: state.ha.nodes.primary.x, y: state.ha.nodes.primary.y + 34 },
+              { x: state.ha.nodes.secondary.x, y: state.ha.nodes.secondary.y - 34 }
+            ],
+            seg: 0, prog: 0, speed: 1.5, color: '#a855f7', label: 'HB', isAux: true
+          });
+        } else if (t === 'ft' && state.ft.nodes.originA.status === 'online' && state.ft.nodes.originB.status === 'online') {
+          state.packets.push({
+            waypoints: [
+              { x: state.ft.nodes.originA.x, y: state.ft.nodes.originA.y + 34 },
+              { x: state.ft.nodes.originB.x, y: state.ft.nodes.originB.y - 34 }
+            ],
+            seg: 0, prog: 0, speed: 1.7, color: '#a855f7', label: 'SYNC', isAux: true
+          });
+        }
+      }
+    }
+
+    function spawnCdnPacket() {
+      const st = state.cdn.stats;
+      st.total++;
+      const n = state.cdn.nodes;
+
+      const userChoices = [
+        { user: n.userJkt, primaryEdge: n.edgeJkt, fallbackEdge: n.edgeSgp, cacheKey: 'edgeJkt' },
+        { user: n.userSgp, primaryEdge: n.edgeSgp, fallbackEdge: n.edgeJkt, cacheKey: 'edgeSgp' },
+        { user: n.userErop, primaryEdge: n.edgeFra, fallbackEdge: n.edgeSgp, cacheKey: 'edgeFra' }
+      ];
+      const pick = userChoices[st.total % userChoices.length];
+
+      let targetEdge = pick.primaryEdge;
+      let viaFailover = false;
+      if (targetEdge.status === 'down') {
+        if (pick.fallbackEdge.status === 'online') {
+          targetEdge = pick.fallbackEdge;
+          viaFailover = true;
+        } else {
+          st.failed++;
+          state.packets.push({
+            waypoints: [{ x: pick.user.x + 62, y: pick.user.y }, { x: pick.primaryEdge.x - 66, y: pick.primaryEdge.y }],
+            seg: 0, prog: 0, speed: 1.6, color: '#ef4444', label: 'DROP',
+            onArrive: () => addLog('alert', `[CDN DROP] Request dari ${pick.user.label} gagal karena Edge tidak tersedia.`)
+          });
+          return;
+        }
+      }
+
+      // Tentukan Cache HIT atau MISS
+      let isHit = false;
+      if (state.cdn.cacheMode === 'hit') isHit = true;
+      else if (state.cdn.cacheMode === 'miss') isHit = false;
+      else isHit = Boolean(state.cdn.cachedPaths[pick.cacheKey]) && (st.total % 3 !== 0);
+
+      if (isHit) {
+        st.hits++;
+        st.ok++;
+        const lat = viaFailover ? 48 : 14;
+        st.latencySum += lat;
+        st.latencyCount++;
+        state.packets.push({
+          waypoints: [
+            { x: pick.user.x + 62, y: pick.user.y },
+            { x: targetEdge.x, y: targetEdge.y },
+            { x: pick.user.x + 62, y: pick.user.y + 10 }
+          ],
+          seg: 0, prog: 0, speed: 1.65, color: '#10b981', label: 'HIT',
+          onArrive: () => addLog('hit', `[CACHE HIT] ${pick.user.label} dilayani langsung oleh ${targetEdge.label} (${lat}ms)${viaFailover ? ' [via Failover]' : ''}.`)
+        });
+      } else {
+        st.misses++;
+        if (n.origin.status === 'down') {
+          st.failed++;
+          state.packets.push({
+            waypoints: [
+              { x: pick.user.x + 62, y: pick.user.y },
+              { x: targetEdge.x, y: targetEdge.y },
+              { x: n.origin.x - 66, y: n.origin.y }
+            ],
+            seg: 0, prog: 0, speed: 1.4, color: '#ef4444', label: '502',
+            onArrive: () => addLog('alert', `[CACHE MISS -> 502] ${targetEdge.label} tidak punya cache dan Origin Server sedang OFFLINE!`)
+          });
+        } else {
+          st.ok++;
+          const lat = 165;
+          st.latencySum += lat;
+          st.latencyCount++;
+          state.cdn.cachedPaths[pick.cacheKey] = true;
+          targetEdge.sub = 'Cache: READY';
+          state.packets.push({
+            waypoints: [
+              { x: pick.user.x + 62, y: pick.user.y },
+              { x: targetEdge.x, y: targetEdge.y },
+              { x: n.origin.x - 66, y: n.origin.y },
+              { x: targetEdge.x, y: targetEdge.y },
+              { x: pick.user.x + 62, y: pick.user.y + 10 }
+            ],
+            seg: 0, prog: 0, speed: 1.35, color: '#f59e0b', label: 'MISS',
+            onArrive: () => addLog('miss', `[CACHE MISS] ${targetEdge.label} mengambil data dari Origin (${lat}ms) lalu menyimpan ke cache.`)
+          });
+        }
+      }
+    }
+
+    function spawnHaPacket() {
+      const st = state.ha.stats;
+      st.total++;
+      const n = state.ha.nodes;
+
+      // Selama masa tunggu Heartbeat Timeout (failoverRemaining > 0), paket di VIP berisiko drop
+      if (state.ha.failoverRemaining > 0) {
+        st.failed++;
+        state.packets.push({
+          waypoints: [{ x: n.clients.x + 62, y: n.clients.y }, { x: n.vip.x, y: n.vip.y }],
+          seg: 0, prog: 0, speed: 1.6, color: '#ef4444', label: 'DROP',
+          onArrive: () => addLog('alert', `[HA FAILOVER DROP] Paket hilang saat deteksi Heartbeat (${state.ha.failoverRemaining.toFixed(1)}s tersisa).`)
+        });
+        return;
+      }
+
+      const activeSrv = state.ha.activeNode === 'primary' && n.primary.status === 'online'
+        ? n.primary
+        : n.secondary;
+
+      if (activeSrv.status === 'down') {
+        st.failed++;
+        state.packets.push({
+          waypoints: [{ x: n.clients.x + 62, y: n.clients.y }, { x: n.vip.x, y: n.vip.y }],
+          seg: 0, prog: 0, speed: 1.5, color: '#ef4444', label: 'ERR',
+          onArrive: () => addLog('alert', '[HA ERROR] Tidak ada node aktif yang tersedia.')
+        });
+        return;
+      }
+
+      st.ok++;
+      const lat = 28;
+      st.latencySum += lat;
+      st.latencyCount++;
+      state.packets.push({
+        waypoints: [
+          { x: n.clients.x + 62, y: n.clients.y },
+          { x: n.vip.x, y: n.vip.y },
+          { x: activeSrv.x, y: activeSrv.y },
+          { x: n.db.x - 66, y: n.db.y }
+        ],
+        seg: 0, prog: 0, speed: 1.5, color: '#10b981', label: 'HA OK',
+        onArrive: () => addLog('hit', `[HA OK] Trafik diproses oleh ${activeSrv.label} melalui VIP (${lat}ms).`)
+      });
+    }
+
+    function spawnFtPacket() {
+      const st = state.ft.stats;
+      st.total++;
+      const n = state.ft.nodes;
+      const aUp = n.originA.status === 'online';
+      const bUp = n.originB.status === 'online';
+
+      if (!aUp && !bUp) {
+        st.failed++;
+        state.packets.push({
+          waypoints: [{ x: n.clients.x + 62, y: n.clients.y }, { x: n.anycast.x, y: n.anycast.y }],
+          seg: 0, prog: 0, speed: 1.5, color: '#ef4444', label: 'DOWN',
+          onArrive: () => addLog('alert', '[FT TOTAL DOWN] Origin Site A dan Origin Site B keduanya mati!')
+        });
+        return;
+      }
+
+      const chosen = aUp && bUp
+        ? (st.total % 2 === 0 ? n.originA : n.originB)
+        : (aUp ? n.originA : n.originB);
+
+      st.ok++;
+      const lat = 22;
+      st.latencySum += lat;
+      st.latencyCount++;
+
+      state.packets.push({
+        waypoints: [
+          { x: n.clients.x + 62, y: n.clients.y },
+          { x: n.anycast.x, y: n.anycast.y },
+          { x: chosen.x, y: chosen.y },
+          { x: n.syncDb.x - 66, y: n.syncDb.y }
+        ],
+        seg: 0, prog: 0, speed: 1.65, color: '#10b981', label: 'FT 0ms',
+        onArrive: () => addLog('hit', `[FT ZERO DOWNTIME] Request tuntas via ${chosen.label} (${lat}ms, RTO = 0ms, RPO = 0).`)
+      });
+    }
+
+    function spawnLbPacket() {
+      const st = state.lb.stats;
+      st.total++;
+      const n = state.lb.nodes;
+      const pool = [n.srv1, n.srv2, n.srv3];
+      const upPool = pool.filter(s => s.status === 'online');
+
+      if (upPool.length === 0) {
+        st.failed++;
+        state.packets.push({
+          waypoints: [{ x: n.clients.x + 62, y: n.clients.y }, { x: n.lbNode.x, y: n.lbNode.y }],
+          seg: 0, prog: 0, speed: 1.5, color: '#ef4444', label: '503',
+          onArrive: () => addLog('alert', '[LB 503] Seluruh backend server sedang DOWN!')
+        });
+        return;
+      }
+
+      let selected = null;
+      if (state.lb.algo === 'wrr') {
+        // Weighted Round Robin 3:2:1 (srv1: 3x, srv2: 2x, srv3: 1x)
+        for (let i = 0; i < state.lb.wrrSeq.length; i++) {
+          const candId = state.lb.wrrSeq[state.lb.wrrIndex % state.lb.wrrSeq.length];
+          state.lb.wrrIndex++;
+          const cand = n[candId];
+          if (cand && cand.status === 'online') {
+            selected = cand;
+            break;
+          }
+        }
+      } else {
+        // Round Robin standar pada server yang UP
+        selected = upPool[state.lb.rrIndex % upPool.length];
+        state.lb.rrIndex++;
+      }
+
+      if (!selected) selected = upPool[0];
+      selected.handled++;
+      st.ok++;
+      const lat = 26;
+      st.latencySum += lat;
+      st.latencyCount++;
+
+      state.packets.push({
+        waypoints: [
+          { x: n.clients.x + 62, y: n.clients.y },
+          { x: n.lbNode.x, y: n.lbNode.y },
+          { x: selected.x - 66, y: selected.y }
+        ],
+        seg: 0, prog: 0, speed: 1.7, color: '#a855f7', label: selected.id.toUpperCase(),
+        onArrive: () => addLog('purple', `[LB ${state.lb.algo.toUpperCase()}] Request #${st.total} diarahkan ke ${selected.label} (Total: ${selected.handled}).`)
+      });
+    }
+
+    function updatePackets(dt) {
+      const alive = [];
+      for (const pkt of state.packets) {
+        pkt.prog += dt * pkt.speed;
+        while (pkt.prog >= 1 && pkt.seg < pkt.waypoints.length - 1) {
+          pkt.prog -= 1;
+          pkt.seg++;
+        }
+        if (pkt.seg >= pkt.waypoints.length - 1 && pkt.prog >= 1) {
+          if (typeof pkt.onArrive === 'function') pkt.onArrive();
+        } else {
+          alive.push(pkt);
+        }
+      }
+      state.packets = alive;
+    }
+
+    function drawPackets() {
+      const layer = document.getElementById('packetsLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      for (const pkt of state.packets) {
+        const a = pkt.waypoints[pkt.seg];
+        const b = pkt.waypoints[Math.min(pkt.seg + 1, pkt.waypoints.length - 1)];
+        const t = Math.min(1, Math.max(0, pkt.prog));
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+
+        if (pkt.isAux) {
+          layer.innerHTML += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${pkt.color}" opacity="0.85" />`;
+        } else {
+          layer.innerHTML += `
+            <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})" filter="url(#glowSoft)">
+              <circle r="7" fill="${pkt.color}" />
+              <rect x="-18" y="-21" width="36" height="13" rx="4" fill="#070d19" stroke="${pkt.color}" stroke-width="1.2" />
+              <text x="0" y="-12" text-anchor="middle" fill="#ffffff" font-size="8" font-family="ui-monospace, monospace" font-weight="700">${escapeHtml(pkt.label || 'PKT')}</text>
+            </g>
+          `;
+        }
+      }
+    }
+
+    /* =====================================================================
+       TELEMETRI METRIK LANGSUNG & RINGKASAN KONSEP
+       ===================================================================== */
+    function getActiveStats() {
+      return state[state.activeTab].stats;
+    }
+
+    function updateTelemetry() {
+      const t = state.activeTab;
+      const st = getActiveStats();
+      const availPct = st.total > 0 ? ((st.ok / st.total) * 100) : 100;
+      const avgLat = st.latencyCount > 0 ? Math.round(st.latencySum / st.latencyCount) : 0;
+
+      const kpiAvail = document.getElementById('kpiAvail');
+      const kpiAvailSub = document.getElementById('kpiAvailSub');
+      const kpi2Label = document.getElementById('kpi2Label');
+      const kpi2Val = document.getElementById('kpi2Val');
+      const kpi2Sub = document.getElementById('kpi2Sub');
+      const kpi3Label = document.getElementById('kpi3Label');
+      const kpi3Val = document.getElementById('kpi3Val');
+      const kpi3Sub = document.getElementById('kpi3Sub');
+      const kpi4Val = document.getElementById('kpi4Val');
+      const kpi4Sub = document.getElementById('kpi4Sub');
+
+      if (kpiAvail) {
+        kpiAvail.textContent = availPct.toFixed(1) + '%';
+        kpiAvail.style.color = availPct >= 99 ? 'var(--emerald)' : availPct >= 80 ? 'var(--amber)' : 'var(--rose)';
+      }
+      if (kpiAvailSub) kpiAvailSub.textContent = `${st.ok} berhasil / ${st.total} total`;
+
+      if (kpi2Label) kpi2Label.textContent = 'Latensi Rata-Rata';
+      if (kpi2Val) {
+        kpi2Val.textContent = avgLat + ' ms';
+        kpi2Val.style.color = avgLat <= 50 ? 'var(--emerald)' : avgLat <= 140 ? 'var(--amber)' : 'var(--cyan)';
+      }
+      if (kpi2Sub) kpi2Sub.textContent = 'Waktu tempuh paket';
+
+      if (kpi3Label) kpi3Label.textContent = 'Total Request';
+      if (kpi3Val) kpi3Val.textContent = String(st.total);
+      if (kpi3Sub) kpi3Sub.textContent = 'Paket tersimulasi';
+
+      if (kpi4Val) kpi4Val.textContent = String(st.failed);
+      if (kpi4Sub) kpi4Sub.textContent = 'Paket drop / gagal';
+
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const statusBadge = document.getElementById('statusBadge');
+      const bTitle = document.getElementById('breakdownTitle');
+      const bTag = document.getElementById('breakdownTag');
+      const bBody = document.getElementById('breakdownBody');
+
+      if (t === 'cdn') {
+        const totalCache = st.hits + st.misses;
+        const hitRate = totalCache > 0 ? Math.round((st.hits / totalCache) * 100) : 0;
+        const missRate = totalCache > 0 ? (100 - hitRate) : 0;
+
+        if (state.cdn.nodes.origin.status === 'down') {
+          dot.style.background = 'var(--amber)';
+          statusText.textContent = 'ORIGIN OFFLINE: Cache HIT tetap dilayani Edge, Cache MISS berpotensi 502.';
+          statusBadge.textContent = 'ORIGIN DOWN';
+        } else if (state.cdn.nodes.edgeJkt.status === 'down') {
+          dot.style.background = 'var(--amber)';
+          statusText.textContent = 'EDGE JKT GANGGUAN: Trafik Jakarta dialihkan ke Edge Singapura.';
+          statusBadge.textContent = 'EDGE FAILOVER';
+        } else {
+          dot.style.background = 'var(--cyan)';
+          statusText.textContent = `CDN AKTIF (${state.cdn.cacheMode.toUpperCase()}): Edge PoP melayani konten terdekat.`;
+          statusBadge.textContent = 'EDGE READY';
+        }
+
+        bTitle.textContent = 'Rasio Cache HIT vs Cache MISS';
+        bTag.textContent = `HIT RATE: ${hitRate}%`;
+        bBody.innerHTML = `
+          ${metricBar('Cache HIT (Edge Lokal ~14ms)', hitRate, st.hits, '#10b981')}
+          ${metricBar('Cache MISS (Fetch Origin ~165ms)', missRate, st.misses, '#f59e0b')}
+        `;
+
+      } else if (t === 'ha') {
+        if (state.ha.failoverRemaining > 0) {
+          dot.style.background = 'var(--amber)';
+          statusText.textContent = `FAILOVER BERLANGSUNG: Menunggu Heartbeat Timeout (${state.ha.failoverRemaining.toFixed(1)}s)...`;
+          statusBadge.textContent = 'FAILOVER';
+        } else if (state.ha.nodes.primary.status === 'down') {
+          dot.style.background = 'var(--emerald)';
+          statusText.textContent = 'FAILOVER SELESAI: Secondary Node aktif menggantikan Primary Node.';
+          statusBadge.textContent = 'SECONDARY ACTIVE';
+        } else {
+          dot.style.background = 'var(--emerald)';
+          statusText.textContent = `HA CLUSTER SEHAT: Primary ACTIVE, Heartbeat ${state.ha.heartbeatTimeout.toFixed(1)}s.`;
+          statusBadge.textContent = 'PRIMARY ACTIVE';
+        }
+
+        if (kpi3Label) kpi3Label.textContent = 'RTO / Timeout';
+        if (kpi3Val) kpi3Val.textContent = state.ha.heartbeatTimeout.toFixed(1) + 's';
+        if (kpi3Sub) kpi3Sub.textContent = `Failover: ${st.failovers}x`;
+
+        bTitle.textContent = 'Status Peran Cluster HA';
+        bTag.textContent = `TIMEOUT: ${state.ha.heartbeatTimeout.toFixed(1)}s`;
+        const priPct = state.ha.activeNode === 'primary' && state.ha.nodes.primary.status === 'online' ? 100 : 0;
+        const secPct = state.ha.activeNode === 'secondary' && state.ha.nodes.secondary.status === 'online' ? 100 : 0;
+        bBody.innerHTML = `
+          ${metricBar('Primary Node (' + state.ha.nodes.primary.sub + ')', priPct, priPct ? 'ACTIVE' : 'DOWN/IDLE', priPct ? '#10b981' : '#ef4444')}
+          ${metricBar('Secondary Node (' + state.ha.nodes.secondary.sub + ')', secPct, secPct ? 'ACTIVE' : 'STANDBY', secPct ? '#10b981' : '#f59e0b')}
+        `;
+
+      } else if (t === 'ft') {
+        const aUp = state.ft.nodes.originA.status === 'online';
+        const bUp = state.ft.nodes.originB.status === 'online';
+        if (!aUp && !bUp) {
+          dot.style.background = 'var(--rose)';
+          statusText.textContent = 'GANGGUAN TOTAL: Kedua jalur Fault Tolerance tidak tersedia.';
+          statusBadge.textContent = 'OUTAGE';
+        } else if (!aUp || !bUp) {
+          dot.style.background = 'var(--emerald)';
+          statusText.textContent = 'FAULT TOLERANCE TERBUKTI: 1 Node mati, layanan tetap jalan (RTO = 0ms, 0% drop).';
+          statusBadge.textContent = 'ZERO DOWNTIME';
+        } else {
+          dot.style.background = 'var(--emerald)';
+          statusText.textContent = `FAULT TOLERANCE AKTIF (${state.ft.mode.toUpperCase()}): Replikasi sinkron RPO = 0.`;
+          statusBadge.textContent = 'ACTIVE-ACTIVE';
+        }
+
+        if (kpi3Label) kpi3Label.textContent = 'RTO / RPO';
+        if (kpi3Val) kpi3Val.textContent = '0ms / 0';
+        if (kpi3Sub) kpi3Sub.textContent = `Injeksi: ${st.faultInjections}x`;
+
+        bTitle.textContent = 'Kesiapan Jalur Paralel FT';
+        bTag.textContent = 'RTO = 0ms | RPO = 0';
+        bBody.innerHTML = `
+          ${metricBar('Origin Site A (' + state.ft.nodes.originA.status.toUpperCase() + ')', aUp ? 100 : 0, aUp ? 'LOCKSTEP' : 'FAULT', aUp ? '#10b981' : '#ef4444')}
+          ${metricBar('Origin Site B (' + state.ft.nodes.originB.status.toUpperCase() + ')', bUp ? 100 : 0, bUp ? 'LOCKSTEP' : 'FAULT', bUp ? '#10b981' : '#ef4444')}
+        `;
+
+      } else if (t === 'lb') {
+        const s1 = state.lb.nodes.srv1;
+        const s2 = state.lb.nodes.srv2;
+        const s3 = state.lb.nodes.srv3;
+        const totalHandled = Math.max(1, s1.handled + s2.handled + s3.handled);
+        const p1 = Math.round((s1.handled / totalHandled) * 100);
+        const p2 = Math.round((s2.handled / totalHandled) * 100);
+        const p3 = Math.round((s3.handled / totalHandled) * 100);
+
+        dot.style.background = 'var(--purple)';
+        statusText.textContent = state.lb.burstQueue > 0
+          ? `MENGIRIM BURST: Sisa ${state.lb.burstQueue} request dalam antrean...`
+          : `LOAD BALANCER AKTIF (${state.lb.algo === 'wrr' ? 'Weighted 3:2:1' : 'Round Robin'}).`;
+        statusBadge.textContent = state.lb.algo.toUpperCase();
+
+        bTitle.textContent = 'Distribusi Beban Backend Server';
+        bTag.textContent = state.lb.algo === 'wrr' ? 'BOBOT 3 : 2 : 1' : 'ROUND ROBIN';
+        bBody.innerHTML = `
+          ${metricBar(`Server 1 (${s1.status.toUpperCase()})`, p1, `${s1.handled} pkt (${p1}%)`, s1.status === 'online' ? '#38bdf8' : '#ef4444')}
+          ${metricBar(`Server 2 (${s2.status.toUpperCase()})`, p2, `${s2.handled} pkt (${p2}%)`, s2.status === 'online' ? '#10b981' : '#ef4444')}
+          ${metricBar(`Server 3 (${s3.status.toUpperCase()})`, p3, `${s3.handled} pkt (${p3}%)`, s3.status === 'online' ? '#a855f7' : '#ef4444')}
+        `;
+      }
+    }
+
+    function metricBar(label, pct, rightText, color) {
+      const safePct = Math.min(100, Math.max(0, pct));
+      return `
+        <div class="dist-row">
+          <div class="dist-meta">
+            <span>${escapeHtml(label)}</span>
+            <span style="color: ${color}; font-weight: 700;">${escapeHtml(String(rightText))}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${safePct}%; background: ${color};"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConceptCard() {
+      const card = document.getElementById('conceptCard');
+      if (!card) return;
+      const t = state.activeTab;
+
+      const content = {
+        cdn: {
+          title: 'Konsep Keamanan Siber & Jaringan: Content Delivery Network (CDN)',
+          summary: 'Dalam CIA Triad, CDN memperkuat pilar Availability dengan mendistribusikan konten ke Edge PoP terdekat sehingga latensi turun dan server Origin terlindungi dari lonjakan trafik maupun serangan DDoS.',
+          points: [
+            ['Cache HIT vs MISS', 'Cache HIT dilayani langsung dari Edge (~14ms); Cache MISS mengambil data ke Origin (~165ms) lalu menyimpannya.'],
+            ['Ketahanan Gangguan Edge', 'Jika satu Edge PoP bermasalah, trafik dapat diarahkan ke Edge terdekat lain.'],
+            ['Risiko Cache Poisoning & Stale Data', 'Perlu validasi TLS, header Cache-Control, dan purge cache yang tepat.']
+          ]
+        },
+        ha: {
+          title: 'Konsep Keamanan Siber & Jaringan: High Availability (HA)',
+          summary: 'High Availability meminimalkan downtime melalui redundansi node (Primary & Secondary), sinyal Heartbeat, serta perpindahan Virtual IP (VIP) saat node utama gagal.',
+          points: [
+            ['Heartbeat & RTO', 'Jika Primary berhenti mengirim Heartbeat melewati batas timeout, VIP berpindah ke Secondary.'],
+            ['Perbedaan dengan FT', 'HA memiliki jeda failover singkat (detik) namun lebih efisien secara biaya daripada FT.'],
+            ['Pencegahan Split-Brain', 'Gunakan quorum atau fencing agar dua node tidak aktif menulis data secara konflik.']
+          ]
+        },
+        ft: {
+          title: 'Konsep Keamanan Siber & Jaringan: Fault Tolerance (FT)',
+          summary: 'Fault Tolerance dirancang untuk mencapai zero downtime (RTO ≈ 0 ms, RPO = 0) melalui eksekusi paralel Active-Active / Lockstep dan replikasi data sinkron sehingga gangguan satu node tidak memutus sesi.',
+          points: [
+            ['Anycast & Multi-Origin', 'Perutean Anycast dan replikasi sinkron menjaga layanan tetap berjalan meski satu site mengalami gangguan.'],
+            ['Injeksi Gangguan Tanpa Putus', 'Uji matikan Origin A atau Origin B untuk melihat bagaimana sistem tetap melayani paket tanpa drop.'],
+            ['Pertimbangan Biaya', 'Membutuhkan kapasitas ganda dan sinkronisasi cepat sehingga lebih mahal daripada HA standar.']
+          ]
+        },
+        lb: {
+          title: 'Konsep Keamanan Siber & Jaringan: Load Balancing (LB)',
+          summary: 'Load Balancer membagi trafik ke beberapa server backend berdasarkan algoritma (Round Robin atau Weighted Round Robin 3:2:1) serta memantau Health Check agar server yang DOWN tidak menerima request.',
+          points: [
+            ['Weighted Round Robin (3:2:1)', 'Server dengan bobot lebih besar (3) menerima porsi trafik lebih banyak dibanding bobot 2 dan 1.'],
+            ['Health Check Otomatis', 'Server yang mati (DOWN) dikeluarkan dari rotasi trafik untuk mencegah kegagalan request.'],
+            ['Mitigasi Resource Exhaustion', 'Mencegah satu server tumbang akibat beban berlebih dan menyediakan titik kontrol keamanan (WAF/TLS).']
+          ]
+        }
+      };
+
+      const item = content[t];
+      card.innerHTML = `
+        <div class="panel-title"><span>${escapeHtml(item.title)}</span></div>
+        <p>${escapeHtml(item.summary)}</p>
+        <ul class="concept-list">
+          ${item.points.map(([head, body]) => `<li><strong>${escapeHtml(head)}</strong>${escapeHtml(body)}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    /* =====================================================================
+       INISIALISASI APLIKASI
+       ===================================================================== */
+    (function initLab() {
+      addLog('info', 'Lab Dasar Keamanan Siber siap. Pilih tab CDN, HA, FT, atau LB untuk memulai eksperimen.');
+      renderToolbar();
+      renderTopology();
+      renderConceptCard();
+      updateTelemetry();
+      requestAnimationFrame(stepSimulation);
+    })();
+  </script>
+</body>
+</html>
