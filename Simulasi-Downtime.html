@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorium Hitung Availability — Lab Dasar Keamanan Siber</title>
+  <style>
+    :root {
+      --bg: #090e17;
+      --bg-elev: #0d1525;
+      --panel: #111a2e;
+      --panel-alt: #16223b;
+      --line: #233559;
+      --ink: #e2e8f0;
+      --ink-strong: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --blue-dark: #0284c7;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top center, #0f1d38 0%, var(--bg) 65%);
+      color: var(--ink);
+      font: 15px/1.55 Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    header {
+      background: linear-gradient(135deg, #060a12 0%, #0e1e3d 55%, #0a2a4d 100%);
+      border-bottom: 1px solid #1e3a5f;
+      padding: 28px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .wrap {
+      max-width: 1140px;
+      margin: auto;
+      padding: 0 16px;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue);
+    }
+
+    header h1 {
+      font-size: clamp(24px, 4vw, 35px);
+      line-height: 1.2;
+      margin: 6px 0;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: #cbd5e1;
+      max-width: 780px;
+    }
+
+    main {
+      padding: 22px 0 46px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .card.fade-in {
+      animation: fadeSlide 0.28s ease both;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      font-size: 21px;
+      margin: 4px 0 8px;
+      color: var(--ink-strong);
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .metric-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 800;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0 10px;
+    }
+
+    .tab {
+      background: var(--panel-alt);
+      color: #cbd5e1;
+      border: 1px solid var(--line);
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-weight: 750;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab:hover {
+      background: #1c2d4f;
+      border-color: #38578a;
+      color: #ffffff;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      border-color: var(--blue);
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28);
+    }
+
+    /* Grid */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+      margin-top: 14px;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 14px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 750;
+      display: block;
+      margin-bottom: 5px;
+      color: #cbd5e1;
+    }
+
+    input[type="number"],
+    input[type="time"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #2a406b;
+      border-radius: 9px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ink-strong);
+      background: var(--bg-elev);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .field small {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-top: 4px;
+    }
+
+    /* Toolbar Simulasi */
+    .sim-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #2a406b;
+    }
+
+    .btn-sim {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-sim:active {
+      transform: scale(0.97);
+    }
+
+    .btn-start {
+      background: #059669;
+      color: #ffffff;
+    }
+
+    .btn-start:hover {
+      background: #10b981;
+    }
+
+    .btn-pause {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .btn-pause:hover {
+      background: rgba(251, 191, 36, 0.25);
+    }
+
+    .btn-reset {
+      background: #1e2e4d;
+      color: #cbd5e1;
+      border: 1px solid #304773;
+    }
+
+    .btn-reset:hover {
+      background: #283d66;
+      color: #ffffff;
+    }
+
+    .speed-group {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-elev);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+    }
+
+    .speed-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      background: #1c3359;
+      color: var(--blue);
+    }
+
+    /* Formula & Result */
+    .formula {
+      background: var(--bg-elev);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      overflow-wrap: anywhere;
+      border: 1px solid var(--line);
+      color: #bae6fd;
+    }
+
+    .result {
+      background: linear-gradient(145deg, #0d213d, #112a4a);
+      border: 1px solid #254b7c;
+      border-radius: 13px;
+      padding: 14px 16px;
+    }
+
+    .big {
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 850;
+      color: var(--blue);
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      margin: 2px 0;
+    }
+
+    .timeline {
+      display: flex;
+      gap: 3px;
+      height: 32px;
+      border-radius: 9px;
+      overflow: hidden;
+      margin-top: 10px;
+      background: #0b1220;
+      border: 1px solid #243659;
+    }
+
+    .seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #061220;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: width 0.3s ease;
+    }
+
+    .seg.up {
+      background: var(--green);
+    }
+
+    .seg.down {
+      background: var(--red);
+      color: #1f0606;
+    }
+
+    /* Clock Panel */
+    .clock-panel {
+      background: #080d18;
+      color: var(--ink-strong);
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid #243659;
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.08), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .clock-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .analog-wrap {
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      background: #101a2e;
+      border-radius: 50%;
+      padding: 4px;
+      border: 2px solid #2c436e;
+    }
+
+    .analog-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .digital-info {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .digital-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-day-tag {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-online {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .status-backup {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-danger {
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      animation: pulseAlert 0.9s infinite alternate;
+    }
+
+    .status-recover {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+    }
+
+    @keyframes pulseAlert {
+      from { box-shadow: 0 0 0 rgba(248, 113, 113, 0); }
+      to { box-shadow: 0 0 14px rgba(248, 113, 113, 0.4); }
+    }
+
+    .progress-wrap {
+      margin-top: 14px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #131e33;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #26395c;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      border-radius: 99px;
+      transition: width 0.08s linear;
+    }
+
+    .progress-fill.in-danger {
+      background: linear-gradient(90deg, #f87171, #ef4444);
+    }
+
+    .progress-fill.in-recover {
+      background: linear-gradient(90deg, #fbbf24, #f59e0b);
+    }
+
+    /* Live Incident Log */
+    .log-panel {
+      background: #080d18;
+      border: 1px solid #243659;
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .log-item {
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #0f182b;
+      border-left: 3px solid var(--blue);
+      color: #cbd5e1;
+      display: flex;
+      gap: 8px;
+    }
+
+    .log-item.log-danger {
+      border-left-color: var(--red);
+      background: #1f111c;
+      color: #fecaca;
+    }
+
+    .log-item.log-success {
+      border-left-color: var(--green);
+      background: #0d211f;
+      color: #a7f3d0;
+    }
+
+    .log-item.log-warn {
+      border-left-color: var(--amber);
+      background: #211a10;
+      color: #fde68a;
+    }
+
+    .log-ts {
+      color: var(--blue);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* Flowchart */
+    .flow-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .flow-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .flowchart {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .flow-node {
+      background: var(--bg-elev);
+      border: 1.5px solid #26395c;
+      border-radius: 11px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 0.45;
+      transform: translateX(-4px);
+      transition: all 0.3s ease;
+    }
+
+    .flow-node.active {
+      opacity: 1;
+      transform: translateX(0);
+      border-color: var(--blue);
+      background: #10233f;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.14);
+    }
+
+    .flow-node.node-danger.active {
+      border-color: var(--red);
+      background: #271522;
+      box-shadow: 0 4px 14px rgba(248, 113, 113, 0.14);
+    }
+
+    .flow-node.node-success.active {
+      border-color: var(--green);
+      background: #0f2926;
+      box-shadow: 0 4px 14px rgba(52, 211, 153, 0.14);
+    }
+
+    .node-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .node-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e2d4a;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .flow-node.active .node-badge {
+      background: var(--blue);
+      color: #061224;
+    }
+
+    .flow-node.node-danger.active .node-badge {
+      background: var(--red);
+      color: #1f0808;
+    }
+
+    .flow-node.node-success.active .node-badge {
+      background: var(--green);
+      color: #052016;
+    }
+
+    .node-title {
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink-strong);
+    }
+
+    .node-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .node-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--blue);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .flow-node.node-danger .node-val {
+      color: var(--red);
+    }
+
+    .flow-node.node-success .node-val {
+      color: var(--green);
+    }
+
+    .flow-arrow {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.35;
+      transition: opacity 0.3s ease;
+    }
+
+    .flow-arrow.active {
+      opacity: 1;
+    }
+
+    .flow-arrow svg {
+      width: 24px;
+      height: 28px;
+      overflow: visible;
+    }
+
+    .arrow-line {
+      stroke: #475569;
+      stroke-width: 2.2;
+      stroke-dasharray: 4 3;
+    }
+
+    .flow-arrow.active .arrow-line {
+      stroke: var(--blue);
+      animation: dashFlow 0.75s linear infinite;
+    }
+
+    .arrow-head {
+      fill: #475569;
+    }
+
+    .flow-arrow.active .arrow-head {
+      fill: var(--blue);
+    }
+
+    .flow-dot {
+      fill: #7dd3fc;
+      opacity: 0;
+    }
+
+    .flow-arrow.active .flow-dot {
+      opacity: 1;
+      animation: dotTravel 0.9s ease-in-out infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -14; }
+    }
+
+    @keyframes dotTravel {
+      0% { transform: translateY(0px); opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { transform: translateY(19px); opacity: 0.2; }
+    }
+
+    /* Student Challenge Section */
+    .row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button.primary {
+      cursor: pointer;
+      border: 1px solid var(--blue);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      padding: 10px 16px;
+      font-weight: 750;
+      font-size: 14px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+    }
+
+    button.primary:active {
+      transform: scale(0.98);
+    }
+
+    .explain {
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-left: 4px solid var(--green);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      color: var(--ink);
+    }
+
+    .explain code {
+      background: #080d18;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--blue);
+      font-family: ui-monospace, monospace;
+      font-size: 12.5px;
+    }
+
+    .mini-flowchart {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .mini-node {
+      background: var(--bg-elev);
+      border: 1px solid #26395c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      opacity: 0.4;
+      transform: translateY(4px);
+      transition: all 0.25s ease;
+    }
+
+    .mini-node.active {
+      opacity: 1;
+      transform: translateY(0);
+      border-color: var(--blue);
+      background: #10233f;
+    }
+
+    .mini-node.final.active {
+      border-color: var(--green);
+      background: #0f2926;
+    }
+
+    .mini-node small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .mini-node strong {
+      font-size: 13.5px;
+      color: var(--ink-strong);
+    }
+
+    .mini-node.final strong {
+      color: var(--green);
+    }
+
+    .mini-sep {
+      color: var(--blue);
+      font-weight: 800;
+      opacity: 0.3;
+      transition: opacity 0.25s ease;
+      text-align: center;
+    }
+
+    .mini-sep.active {
+      opacity: 1;
+    }
+
+    .note {
+      border-left: 4px solid var(--amber);
+      background: rgba(251, 191, 36, 0.08);
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 13px;
+      margin-top: 14px;
+      color: #fde68a;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 860px) {
+      .lab-grid {
+        grid-template-columns: 1fr;
+      }
+      .mini-flowchart {
+        grid-template-columns: 1fr;
+      }
+      .mini-sep {
+        transform: rotate(90deg);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+      .speed-group {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="eyebrow">Lab Dasar Keamanan Siber</div>
+      <h1>🧪 Laboratorium Hitung Availability</h1>
+      <p>Simulasikan jam kejadian secara nyata, amati alur flowchart bertahap, dan ukur keandalan layanan kampus.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Panel Navigasi Tab -->
+    <section class="card">
+      <div class="eyebrow">Pilih Modul Laboratorium</div>
+      <div class="tabs" id="tabs">
+        <button type="button" class="tab active" data-tab="uptime">1. Uptime</button>
+        <button type="button" class="tab" data-tab="rpo">2. RPO &amp; RTO</button>
+        <button type="button" class="tab" data-tab="mttr">3. MTTR</button>
+        <button type="button" class="tab" data-tab="mtbf">4. MTBF</button>
+        <button type="button" class="tab" data-tab="mttf">5. MTTF</button>
+      </div>
+      <p class="muted" style="margin:0;font-size:13.5px">
+        Atur parameter waktu, lalu tekan <b>▶ Jalankan Simulasi Jam</b> untuk melihat pergerakan jam dinding, catatan insiden real-time, serta alur flowchart yang menyala bertahap.
+      </p>
+    </section>
+
+    <!-- =====================================================
+         TAB 1: UPTIME
+         ===================================================== -->
+    <section class="card fade-in" id="uptime">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Laboratorium 01 · Ketersediaan Layanan</div>
+          <h2>Uptime — Seberapa lama portal akademik tersedia?</h2>
+        </div>
+        <span class="pill">Persentase Ketersediaan</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-stack">
+          <div class="controls-box">
+            <div class="controls">
+              <div class="field">
+                <label for="uTotal">Total waktu pengamatan (jam)</label>
+                <input id="uTotal" type="number" min="1" max="8760" step="1" value="720">
+                <small>720 jam = 30 hari operasi</small>
+              </div>
+              <div class="field">
+                <label for="uDown">Durasi downtime (jam)</label>
+                <input id="uDown" type="number" min="0" max="720" step="0.5" value="2">
+                <small>Lama layanan tidak dapat diakses</small>
+              </div>
+              <div class="field">
+                <label for="uStart">Jam mulai observasi</label>
+                <input id="uStart" type="time" value="08:00">
+                <small>Waktu awal pencatatan log</small>
+              </div>
+              <div class="field">
+                <label>Status SLA Kampus (99,9%)</label>
+                <div id="uSlaBadge" style="padding:9px 11px;border-radius:9px;background:#0d1525;border:1px solid #26395c;font-weight:750;font-size:13.5px;color:#fbbf24">
+                  Di bawah target 99,9%
+                </div>
+                <small>Batas maks. 0,72 jam / bulan</small>
+              </div>
+            </div>
+
+            <div class="sim-toolbar" data-lab="uptime">
+              <button type="button" class="btn-sim btn-start" data-action="start">▶ Jalankan Simulasi Jam</button>
+              <button type="button" class="btn-sim btn-pause" data-action="pause">⏸ Jeda</button>
+              <button type="button" class="btn-sim btn-reset" data-action="reset">↺ Reset</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="4">4x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula">Uptime = ((Total waktu − Downtime) ÷ Total waktu) × 100%</div>
+
+          <div class="result">
+            <div class="muted" style="font-size:12.5px;font-weight:700">HASIL PERSENTASE UPTIME</div>
+            <div class="big" id="uResult">99,7222%</div>
+            <div id="uSentence" class="muted" style="font-size:13.5px">Layanan tersedia 718 jam dan mengalami downtime 2 jam.</div>
+            <div class="timeline" id="uTimeline">
+              <div class="seg up" style="width:99.72%">Online 99,72%</div>
+              <div class="seg down" style="width:0.28%"></div>
+            </div>
+          </div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span>Live Incident Log</span>
+              <span id="uLogCount">0 Entri</span>
+            </div>
+            <ul class="log-list" id="uLog"></ul>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div id="uClockSlot"></div>
+
+          <div class="flow-box">
+            <div class="flow-header">
+              <h3>Alur Flowchart Perhitungan Uptime</h3>
+              <span class="pill">4 Tahap</span>
+            </div>
+            <div class="flowchart" id="uFlow">
+              <div class="flow-node active" data-step="0">
+                <div class="node-left">
+                  <div class="node-badge">1</div>
+                  <div>
+                    <div class="node-title">Total Waktu Pengamatan</div>
+                    <div class="node-sub">Durasi penuh pemantauan server</div>
+                  </div>
+                </div>
+                <div class="node-val" id="uf0">720 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="1">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-danger active" data-step="1">
+                <div class="node-left">
+                  <div class="node-badge">2</div>
+                  <div>
+                    <div class="node-title">Kurangi Durasi Downtime</div>
+                    <div class="node-sub">Waktu aktif = Total − Gangguan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="uf1">718 jam aktif</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="2">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node active" data-step="2">
+                <div class="node-left">
+                  <div class="node-badge">3</div>
+                  <div>
+                    <div class="node-title">Bagi dengan Total Waktu</div>
+                    <div class="node-sub">Rasio ketersediaan operasional</div>
+                  </div>
+                </div>
+                <div class="node-val" id="uf2">0,9972</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="3">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-success active" data-step="3">
+                <div class="node-left">
+                  <div class="node-badge">4</div>
+                  <div>
+                    <div class="node-title">Persentase Uptime Akhir</div>
+                    <div class="node-sub">Rasio × 100%</div>
+                  </div>
+                </div>
+                <div class="node-val" id="uf3">99,7222%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 2: RPO & RTO
+         ===================================================== -->
+    <section class="card hidden" id="rpo">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Laboratorium 02 · Pemulihan Bencana (DRP)</div>
+          <h2>RPO &amp; RTO — Backup data dan kecepatan pemulihan</h2>
+        </div>
+        <span class="pill">Toleransi Data &amp; Waktu</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-stack">
+          <div class="controls-box">
+            <div class="controls">
+              <div class="field">
+                <label for="rBackup">Backup terakhir sebelum insiden (jam)</label>
+                <input id="rBackup" type="number" min="0" max="24" step="0.5" value="2">
+                <small>Menentukan batas potensi data hilang (RPO)</small>
+              </div>
+              <div class="field">
+                <label for="rRestore">Durasi pemulihan layanan (jam)</label>
+                <input id="rRestore" type="number" min="0.5" max="48" step="0.5" value="3">
+                <small>Waktu dari insiden hingga pulih (RTO)</small>
+              </div>
+              <div class="field">
+                <label for="rStart">Jam insiden terjadi</label>
+                <input id="rStart" type="time" value="10:00">
+                <small>Titik serangan/kegagalan sistem</small>
+              </div>
+              <div class="field">
+                <label>Jadwal Backup &amp; Target Pulih</label>
+                <div id="rScheduleSummary" style="padding:9px 11px;border-radius:9px;background:#0d1525;border:1px solid #26395c;font-weight:750;font-size:13px;color:#38bdf8">
+                  Backup 08:00 · Pulih 13:00
+                </div>
+                <small>Rentang total kejadian insiden</small>
+              </div>
+            </div>
+
+            <div class="sim-toolbar" data-lab="rpo">
+              <button type="button" class="btn-sim btn-start" data-action="start">▶ Jalankan Simulasi Jam</button>
+              <button type="button" class="btn-sim btn-pause" data-action="pause">⏸ Jeda</button>
+              <button type="button" class="btn-sim btn-reset" data-action="reset">↺ Reset</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="4">4x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula">RPO = Jarak insiden ke backup terakhir | RTO = Durasi pemulihan hingga online</div>
+
+          <div class="result" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <div class="muted" style="font-size:12px;font-weight:700">RPO (POTENSI DATA HILANG)</div>
+              <div class="big" id="rRpo">2 jam</div>
+              <small class="muted" id="rRpoSub">120 menit transaksi</small>
+            </div>
+            <div>
+              <div class="muted" style="font-size:12px;font-weight:700">RTO (TARGET PEMULIHAN)</div>
+              <div class="big" id="rRto" style="color:var(--green)">3 jam</div>
+              <small class="muted" id="rRtoSub">180 menit downtime</small>
+            </div>
+          </div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span>Live Incident Log</span>
+              <span id="rLogCount">0 Entri</span>
+            </div>
+            <ul class="log-list" id="rLog"></ul>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div id="rClockSlot"></div>
+
+          <div class="flow-box">
+            <div class="flow-header">
+              <h3>Alur Flowchart Kronologi Insiden &amp; Pemulihan</h3>
+              <span class="pill">4 Tahap</span>
+            </div>
+            <div class="flowchart" id="rFlow">
+              <div class="flow-node active" data-step="0">
+                <div class="node-left">
+                  <div class="node-badge">1</div>
+                  <div>
+                    <div class="node-title">Snapshot Backup Terakhir</div>
+                    <div class="node-sub" id="rf0Sub">Titik aman terakhir tersimpan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="rf0">08:00</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="1">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-danger active" data-step="1">
+                <div class="node-left">
+                  <div class="node-badge">2</div>
+                  <div>
+                    <div class="node-title">Insiden Terjadi (Hitung RPO)</div>
+                    <div class="node-sub">Selisih data sejak backup terakhir</div>
+                  </div>
+                </div>
+                <div class="node-val" id="rf1">RPO: 2 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="2">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node active" data-step="2">
+                <div class="node-left">
+                  <div class="node-badge">3</div>
+                  <div>
+                    <div class="node-title">Proses Restore &amp; Verifikasi</div>
+                    <div class="node-sub">Tim memulihkan cadangan sistem</div>
+                  </div>
+                </div>
+                <div class="node-val" id="rf2">Durasi 3 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="3">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-success active" data-step="3">
+                <div class="node-left">
+                  <div class="node-badge">4</div>
+                  <div>
+                    <div class="node-title">Layanan Kembali Pulih (RTO)</div>
+                    <div class="node-sub" id="rf3Sub">Portal akademik dapat diakses</div>
+                  </div>
+                </div>
+                <div class="node-val" id="rf3">RTO: 3 jam</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 3: MTTR
+         ===================================================== -->
+    <section class="card hidden" id="mttr">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Laboratorium 03 · Respons Insiden</div>
+          <h2>MTTR — Rata-rata waktu perbaikan (Mean Time To Repair)</h2>
+        </div>
+        <span class="pill">Kecepatan Perbaikan</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-stack">
+          <div class="controls-box">
+            <div class="controls">
+              <div class="field">
+                <label for="tHours">Total waktu perbaikan (jam)</label>
+                <input id="tHours" type="number" min="0.5" max="1000" step="0.5" value="10">
+                <small>Akumulasi jam kerja teknisi</small>
+              </div>
+              <div class="field">
+                <label for="tCount">Jumlah insiden diperbaiki</label>
+                <input id="tCount" type="number" min="1" max="50" step="1" value="5">
+                <small>Total tiket gangguan selesai</small>
+              </div>
+              <div class="field">
+                <label for="tStart">Jam mulai shift perbaikan</label>
+                <input id="tStart" type="time" value="08:00">
+                <small>Awal simulasi penanganan</small>
+              </div>
+              <div class="field">
+                <label>Estimasi Selesai Seluruh Tiket</label>
+                <div id="tEndEst" style="padding:9px 11px;border-radius:9px;background:#0d1525;border:1px solid #26395c;font-weight:750;font-size:13.5px;color:#34d399">
+                  Selesai pukul 18:00
+                </div>
+                <small>Berdasarkan total jam perbaikan</small>
+              </div>
+            </div>
+
+            <div class="sim-toolbar" data-lab="mttr">
+              <button type="button" class="btn-sim btn-start" data-action="start">▶ Jalankan Simulasi Jam</button>
+              <button type="button" class="btn-sim btn-pause" data-action="pause">⏸ Jeda</button>
+              <button type="button" class="btn-sim btn-reset" data-action="reset">↺ Reset</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="4">4x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula">MTTR = Total waktu perbaikan ÷ Jumlah insiden</div>
+
+          <div class="result">
+            <div class="muted" style="font-size:12.5px;font-weight:700">RATA-RATA WAKTU PERBAIKAN (MTTR)</div>
+            <div class="big" id="tResult">2 jam</div>
+            <div id="tMinute" class="muted" style="font-size:13.5px">120 menit per insiden</div>
+          </div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span>Live Incident Log</span>
+              <span id="tLogCount">0 Entri</span>
+            </div>
+            <ul class="log-list" id="tLog"></ul>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div id="tClockSlot"></div>
+
+          <div class="flow-box">
+            <div class="flow-header">
+              <h3>Alur Flowchart Perhitungan MTTR</h3>
+              <span class="pill">4 Tahap</span>
+            </div>
+            <div class="flowchart" id="tFlow">
+              <div class="flow-node active" data-step="0">
+                <div class="node-left">
+                  <div class="node-badge">1</div>
+                  <div>
+                    <div class="node-title">Akumulasi Jam Perbaikan</div>
+                    <div class="node-sub">Total durasi seluruh tiket gangguan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="tf0">10 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="1">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-danger active" data-step="1">
+                <div class="node-left">
+                  <div class="node-badge">2</div>
+                  <div>
+                    <div class="node-title">Hitung Jumlah Insiden</div>
+                    <div class="node-sub">Total kejadian yang ditangani</div>
+                  </div>
+                </div>
+                <div class="node-val" id="tf1">5 insiden</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="2">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node active" data-step="2">
+                <div class="node-left">
+                  <div class="node-badge">3</div>
+                  <div>
+                    <div class="node-title">Bagi Total Jam dengan Insiden</div>
+                    <div class="node-sub">Distribusi rata-rata per tiket</div>
+                  </div>
+                </div>
+                <div class="node-val" id="tf2">10 ÷ 5</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="3">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-success active" data-step="3">
+                <div class="node-left">
+                  <div class="node-badge">4</div>
+                  <div>
+                    <div class="node-title">Hasil MTTR Rata-rata</div>
+                    <div class="node-sub" id="tf3Sub">120 menit per perbaikan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="tf3">2 jam</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 4: MTBF
+         ===================================================== -->
+    <section class="card hidden" id="mtbf">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Laboratorium 04 · Keandalan Sistem Repairable</div>
+          <h2>MTBF — Rata-rata waktu antar kegagalan (Mean Time Between Failures)</h2>
+        </div>
+        <span class="pill">Interval Kegagalan</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-stack">
+          <div class="controls-box">
+            <div class="controls">
+              <div class="field">
+                <label for="bHours">Total waktu operasional (jam)</label>
+                <input id="bHours" type="number" min="1" max="100000" step="1" value="1000">
+                <small>Jam berjalan sistem yang dapat diperbaiki</small>
+              </div>
+              <div class="field">
+                <label for="bCount">Jumlah kegagalan</label>
+                <input id="bCount" type="number" min="1" max="100" step="1" value="5">
+                <small>Frekuensi crash/gangguan tercatat</small>
+              </div>
+              <div class="field">
+                <label for="bStart">Jam mulai operasi</label>
+                <input id="bStart" type="time" value="00:00">
+                <small>Titik awal siklus pemantauan</small>
+              </div>
+              <div class="field">
+                <label>Konversi Interval ke Hari</label>
+                <div id="bDayPill" style="padding:9px 11px;border-radius:9px;background:#0d1525;border:1px solid #26395c;font-weight:750;font-size:13.5px;color:#38bdf8">
+                  ≈ 8,33 hari antar gagal
+                </div>
+                <small>1 hari = 24 jam operasi</small>
+              </div>
+            </div>
+
+            <div class="sim-toolbar" data-lab="mtbf">
+              <button type="button" class="btn-sim btn-start" data-action="start">▶ Jalankan Simulasi Jam</button>
+              <button type="button" class="btn-sim btn-pause" data-action="pause">⏸ Jeda</button>
+              <button type="button" class="btn-sim btn-reset" data-action="reset">↺ Reset</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="4">4x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula">MTBF = Total waktu operasional ÷ Jumlah kegagalan</div>
+
+          <div class="result">
+            <div class="muted" style="font-size:12.5px;font-weight:700">RATA-RATA WAKTU ANTAR KEGAGALAN (MTBF)</div>
+            <div class="big" id="bResult">200 jam</div>
+            <div id="bDays" class="muted" style="font-size:13.5px">Setara ≈ 8,33 hari operasi stabil</div>
+          </div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span>Live Incident Log</span>
+              <span id="bLogCount">0 Entri</span>
+            </div>
+            <ul class="log-list" id="bLog"></ul>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div id="bClockSlot"></div>
+
+          <div class="flow-box">
+            <div class="flow-header">
+              <h3>Alur Flowchart Perhitungan MTBF</h3>
+              <span class="pill">4 Tahap</span>
+            </div>
+            <div class="flowchart" id="bFlow">
+              <div class="flow-node active" data-step="0">
+                <div class="node-left">
+                  <div class="node-badge">1</div>
+                  <div>
+                    <div class="node-title">Total Waktu Operasional</div>
+                    <div class="node-sub">Durasi sistem melayani pengguna</div>
+                  </div>
+                </div>
+                <div class="node-val" id="bf0">1.000 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="1">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-danger active" data-step="1">
+                <div class="node-left">
+                  <div class="node-badge">2</div>
+                  <div>
+                    <div class="node-title">Catat Titik Kegagalan</div>
+                    <div class="node-sub">Insiden sistem yang dapat diperbaiki</div>
+                  </div>
+                </div>
+                <div class="node-val" id="bf1">5 kegagalan</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="2">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node active" data-step="2">
+                <div class="node-left">
+                  <div class="node-badge">3</div>
+                  <div>
+                    <div class="node-title">Hitung Rata-rata Siklus</div>
+                    <div class="node-sub">Total jam ÷ Jumlah kegagalan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="bf2">1.000 ÷ 5</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="3">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-success active" data-step="3">
+                <div class="node-left">
+                  <div class="node-badge">4</div>
+                  <div>
+                    <div class="node-title">Hasil MTBF</div>
+                    <div class="node-sub" id="bf3Sub">≈ 8,33 hari antar kegagalan</div>
+                  </div>
+                </div>
+                <div class="node-val" id="bf3">200 jam</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 5: MTTF
+         ===================================================== -->
+    <section class="card hidden" id="mttf">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Laboratorium 05 · Umur Perangkat Non-Repairable</div>
+          <h2>MTTF — Rata-rata waktu hingga gagal (Mean Time To Failure)</h2>
+        </div>
+        <span class="pill">Komponen Sekali Pakai</span>
+      </div>
+
+      <div class="lab-grid">
+        <div class="col-stack">
+          <div class="controls-box">
+            <div class="controls">
+              <div class="field">
+                <label for="fHours">Total waktu operasi komponen (jam)</label>
+                <input id="fHours" type="number" min="1" max="1000000" step="10" value="10000">
+                <small>Akumulasi jam nyala hingga mati permanen</small>
+              </div>
+              <div class="field">
+                <label for="fCount">Jumlah komponen diuji</label>
+                <input id="fCount" type="number" min="1" max="100" step="1" value="5">
+                <small>Misal unit SSD/HDD/kipas server</small>
+              </div>
+              <div class="field">
+                <label for="fStart">Jam mulai pengujian</label>
+                <input id="fStart" type="time" value="08:00">
+                <small>Titik awal burn-in test</small>
+              </div>
+              <div class="field">
+                <label>Konversi Umur ke Hari</label>
+                <div id="fDayPill" style="padding:9px 11px;border-radius:9px;background:#0d1525;border:1px solid #26395c;font-weight:750;font-size:13.5px;color:#34d399">
+                  ≈ 83,33 hari umur pakai
+                </div>
+                <small>Diganti unit baru setelah gagal</small>
+              </div>
+            </div>
+
+            <div class="sim-toolbar" data-lab="mttf">
+              <button type="button" class="btn-sim btn-start" data-action="start">▶ Jalankan Simulasi Jam</button>
+              <button type="button" class="btn-sim btn-pause" data-action="pause">⏸ Jeda</button>
+              <button type="button" class="btn-sim btn-reset" data-action="reset">↺ Reset</button>
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="4">4x</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula">MTTF = Total waktu operasi seluruh komponen ÷ Jumlah komponen</div>
+
+          <div class="result">
+            <div class="muted" style="font-size:12.5px;font-weight:700">RATA-RATA WAKTU HINGGA GAGAL (MTTF)</div>
+            <div class="big" id="fResult">2.000 jam</div>
+            <div id="fDays" class="muted" style="font-size:13.5px">Setara ≈ 83,33 hari masa pakai komponen</div>
+          </div>
+
+          <div class="log-panel">
+            <div class="log-header">
+              <span>Live Incident Log</span>
+              <span id="fLogCount">0 Entri</span>
+            </div>
+            <ul class="log-list" id="fLog"></ul>
+          </div>
+        </div>
+
+        <div class="col-stack">
+          <div id="fClockSlot"></div>
+
+          <div class="flow-box">
+            <div class="flow-header">
+              <h3>Alur Flowchart Perhitungan MTTF</h3>
+              <span class="pill">4 Tahap</span>
+            </div>
+            <div class="flowchart" id="fFlow">
+              <div class="flow-node active" data-step="0">
+                <div class="node-left">
+                  <div class="node-badge">1</div>
+                  <div>
+                    <div class="node-title">Akumulasi Jam Uji Komponen</div>
+                    <div class="node-sub">Total umur seluruh sampel perangkat</div>
+                  </div>
+                </div>
+                <div class="node-val" id="ff0">10.000 jam</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="1">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node active" data-step="1">
+                <div class="node-left">
+                  <div class="node-badge">2</div>
+                  <div>
+                    <div class="node-title">Jumlah Unit Non-Repairable</div>
+                    <div class="node-sub">Komponen diganti baru saat rusak</div>
+                  </div>
+                </div>
+                <div class="node-val" id="ff1">5 unit</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="2">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-danger active" data-step="2">
+                <div class="node-left">
+                  <div class="node-badge">3</div>
+                  <div>
+                    <div class="node-title">Bagi Total Jam dengan Unit</div>
+                    <div class="node-sub">Titik gagal permanen rata-rata</div>
+                  </div>
+                </div>
+                <div class="node-val" id="ff2">10.000 ÷ 5</div>
+              </div>
+              <div class="flow-arrow active" data-arrow="3">
+                <svg viewBox="0 0 24 28"><line class="arrow-line" x1="12" y1="0" x2="12" y2="21"/><polygon class="arrow-head" points="6,19 18,19 12,27"/><circle class="flow-dot" cx="12" cy="4" r="3"/></svg>
+              </div>
+              <div class="flow-node node-success active" data-step="3">
+                <div class="node-left">
+                  <div class="node-badge">4</div>
+                  <div>
+                    <div class="node-title">Hasil MTTF Rata-rata</div>
+                    <div class="node-sub" id="ff3Sub">≈ 83,33 hari umur rata-rata</div>
+                  </div>
+                </div>
+                <div class="node-val" id="ff3">2.000 jam</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TANTANGAN MAHASISWA KONTEKSTUAL SESUAI TAB AKTIF
+         ===================================================== -->
+    <section class="card fade-in" id="challengeCard">
+      <div class="metric-title">
+        <div>
+          <div class="eyebrow">Tantangan Mahasiswa · Konteks <span id="chTabLabel">Uptime</span></div>
+          <h2 id="chTitle">Uji Pemahaman: Target Layanan Kampus (SLA Uptime)</h2>
+        </div>
+        <span class="pill" id="chBadge">Evaluasi SLA</span>
+      </div>
+      <p class="muted" id="chDesc" style="margin:6px 0 14px">
+        Kampus menetapkan target SLA uptime minimal dalam periode pengamatan tertentu (misal target 99,9% dalam 720 jam / 30 hari). Hitung batas downtime maksimum yang masih diperbolehkan agar SLA tidak dilanggar.
+      </p>
+
+      <div class="row">
+        <div style="min-width:190px;flex:1">
+          <label for="chInput1" id="chLabel1">Target SLA Uptime (%)</label>
+          <input id="chInput1" type="number" min="0" max="100" step="0.01" value="99.9">
+        </div>
+        <div style="min-width:190px;flex:1">
+          <label for="chInput2" id="chLabel2">Periode Pengamatan (jam)</label>
+          <input id="chInput2" type="number" min="1" max="87600" step="1" value="720">
+        </div>
+        <button type="button" class="primary" id="btnCheckChallenge">Periksa Jawaban &amp; Jalankan Alur</button>
+      </div>
+
+      <div id="challengeResult" class="explain hidden"></div>
+    </section>
+  </main>
+
+  <footer>
+    Lab Dasar Keamanan Siber · Simulasi Interaktif Keandalan &amp; Pemulihan Layanan
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // =====================================================
+      // HELPER DASAR & FORMATTER
+      // =====================================================
+      const $ = (id) => document.getElementById(id);
+      const fmt = (n, d = 2) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: d });
+      const LAB_IDS = ['uptime', 'rpo', 'mttr', 'mtbf', 'mttf'];
+      const PREFIX = { uptime: 'u', rpo: 'r', mttr: 't', mtbf: 'b', mttf: 'f' };
+
+      function numVal(id, min = 0) {
+        const el = $(id);
+        if (!el) return min;
+        const n = Number(el.value);
+        return Number.isFinite(n) ? Math.max(min, n) : min;
+      }
+
+      function parseTimeToMinutes(id, fallbackMin = 480) {
+        const el = $(id);
+        if (!el || !el.value) return fallbackMin;
+        const parts = el.value.split(':').map(Number);
+        if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return fallbackMin;
+        return parts[0] * 60 + parts[1];
+      }
+
+      function pad2(n) {
+        return String(Math.floor(n)).padStart(2, '0');
+      }
+
+      function formatClockHMS(totalSec) {
+        const daySec = 86400;
+        const dayIdx = Math.floor(totalSec / daySec);
+        const mod = ((totalSec % daySec) + daySec) % daySec;
+        const h = Math.floor(mod / 3600);
+        const m = Math.floor((mod % 3600) / 60);
+        const s = Math.floor(mod % 60);
+        return {
+          hms: `${pad2(h)}:${pad2(m)}:${pad2(s)}`,
+          hm: `${pad2(h)}:${pad2(m)}`,
+          day: dayIdx + 1,
+          h,
+          m,
+          s
+        };
+      }
+
+      function formatClockHM(totalMin) {
+        return formatClockHMS(Math.round(totalMin * 60)).hm;
+      }
+
+      // =====================================================
+      // INJEKSI KOMPONEN JAM ANALOG & DIGITAL KE TIAP TAB
+      // =====================================================
+      function initClockPanels() {
+        LAB_IDS.forEach((lab) => {
+          const p = PREFIX[lab];
+          const slot = $(`${p}ClockSlot`);
+          if (!slot) return;
+          slot.innerHTML = `
+            <div class="clock-panel">
+              <div class="clock-top">
+                <div class="analog-wrap">
+                  <svg viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="#1e2f4f" stroke-width="2"/>
+                    <line x1="50" y1="8" x2="50" y2="14" stroke="#38bdf8" stroke-width="2.5"/>
+                    <line x1="92" y1="50" x2="86" y2="50" stroke="#475569" stroke-width="2"/>
+                    <line x1="50" y1="92" x2="50" y2="86" stroke="#475569" stroke-width="2"/>
+                    <line x1="8" y1="50" x2="14" y2="50" stroke="#475569" stroke-width="2"/>
+                    <line id="${p}HourHand" x1="50" y1="50" x2="50" y2="27" stroke="#f8fafc" stroke-width="3.2" stroke-linecap="round"/>
+                    <line id="${p}MinHand" x1="50" y1="50" x2="50" y2="17" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+                    <line id="${p}SecHand" x1="50" y1="54" x2="50" y2="13" stroke="#f87171" stroke-width="1.3" stroke-linecap="round"/>
+                    <circle cx="50" cy="50" r="3.2" fill="#38bdf8"/>
+                  </svg>
+                </div>
+                <div class="digital-info">
+                  <div class="sim-day-tag" id="${p}DayTag">Hari ke-1 · Jam Simulasi Real-Time</div>
+                  <div class="digital-time" id="${p}Digital">08:00:00</div>
+                  <div class="status-badge status-online" id="${p}StatusBadge">
+                    <span class="status-dot"></span>
+                    <span id="${p}StatusText">SIAP SIMULASI</span>
+                  </div>
+                </div>
+              </div>
+              <div class="progress-wrap">
+                <div class="progress-labels">
+                  <span id="${p}ProgStart">Mulai 08:00</span>
+                  <span id="${p}ProgPct">0%</span>
+                  <span id="${p}ProgEnd">Selesai</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="${p}ProgFill"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      function updateClockVisual(lab, totalSec, statusType, statusLabel, pct, startText, endText) {
+        const p = PREFIX[lab];
+        const info = formatClockHMS(totalSec);
+        const dig = $(`${p}Digital`);
+        if (dig) dig.textContent = info.hms;
+
+        const dayTag = $(`${p}DayTag`);
+        if (dayTag) dayTag.textContent = `Hari ke-${info.day} · Jam Kejadian Simulasi`;
+
+        const secDeg = info.s * 6;
+        const minDeg = info.m * 6 + info.s * 0.1;
+        const hourDeg = ((info.h % 12) * 30) + info.m * 0.5;
+
+        const hHand = $(`${p}HourHand`);
+        const mHand = $(`${p}MinHand`);
+        const sHand = $(`${p}SecHand`);
+        if (hHand) hHand.setAttribute('transform', `rotate(${hourDeg} 50 50)`);
+        if (mHand) mHand.setAttribute('transform', `rotate(${minDeg} 50 50)`);
+        if (sHand) sHand.setAttribute('transform', `rotate(${secDeg} 50 50)`);
+
+        const badge = $(`${p}StatusBadge`);
+        const stText = $(`${p}StatusText`);
+        if (badge && stText) {
+          badge.className = `status-badge status-${statusType}`;
+          stText.textContent = statusLabel;
+        }
+
+        const pStart = $(`${p}ProgStart`);
+        const pEnd = $(`${p}ProgEnd`);
+        const pPct = $(`${p}ProgPct`);
+        const pFill = $(`${p}ProgFill`);
+        if (pStart && startText) pStart.textContent = startText;
+        if (pEnd && endText) pEnd.textContent = endText;
+        if (pPct) pPct.textContent = `${Math.round(pct)}%`;
+        if (pFill) {
+          pFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+          pFill.className = 'progress-fill';
+          if (statusType === 'danger') pFill.classList.add('in-danger');
+          if (statusType === 'recover') pFill.classList.add('in-recover');
+        }
+      }
+
+      function setFlowchartStage(lab, activeStep) {
+        const p = PREFIX[lab];
+        const box = $(`${p}Flow`);
+        if (!box) return;
+        box.querySelectorAll('[data-step]').forEach((node) => {
+          const s = Number(node.dataset.step);
+          node.classList.toggle('active', s <= activeStep);
+        });
+        box.querySelectorAll('[data-arrow]').forEach((arr) => {
+          const a = Number(arr.dataset.arrow);
+          arr.classList.toggle('active', a <= activeStep);
+        });
+      }
+
+      // =====================================================
+      // LOG KEJADIAN REAL-TIME (INCIDENT LOG)
+      // =====================================================
+      const loggedKeys = { uptime: new Set(), rpo: new Set(), mttr: new Set(), mtbf: new Set(), mttf: new Set() };
+
+      function resetLog(lab) {
+        const p = PREFIX[lab];
+        loggedKeys[lab].clear();
+        const ul = $(`${p}Log`);
+        const cnt = $(`${p}LogCount`);
+        if (ul) ul.innerHTML = '';
+        if (cnt) cnt.textContent = '0 Entri';
+      }
+
+      function pushLog(lab, key, timeStr, message, type = 'info') {
+        if (loggedKeys[lab].has(key)) return;
+        loggedKeys[lab].add(key);
+        const p = PREFIX[lab];
+        const ul = $(`${p}Log`);
+        const cnt = $(`${p}LogCount`);
+        if (!ul) return;
+
+        const li = document.createElement('li');
+        li.className = `log-item log-${type}`;
+        li.innerHTML = `<span class="log-ts">[${timeStr}]</span><span>${message}</span>`;
+        ul.prepend(li);
+        if (cnt) cnt.textContent = `${loggedKeys[lab].size} Entri`;
+      }
+
+      // =====================================================
+      // MESIN SIMULASI & PERHITUNGAN MASING-MASING TAB
+      // =====================================================
+      const simState = {
+        activeTab: 'uptime',
+        running: false,
+        speed: 1,
+        progress: 0,
+        lastTs: null,
+        rafId: null,
+        scenarios: {}
+      };
+
+      function buildUptimeScenario() {
+        const totalH = Math.max(1, numVal('uTotal', 1));
+        const downH = Math.min(totalH, numVal('uDown', 0));
+        const upH = totalH - downH;
+        const pct = (upH / totalH) * 100;
+        const startMin = parseTimeToMinutes('uStart', 480);
+        const totalMin = totalH * 60;
+        const downStartMin = startMin + totalMin * 0.45;
+        const downEndMin = downStartMin + downH * 60;
+        const endMin = startMin + totalMin;
+
+        $('uDown').max = totalH;
+        $('uResult').textContent = `${fmt(pct, 4)}%`;
+        $('uSentence').textContent = `Layanan tersedia ${fmt(upH, 2)} jam dan mengalami gangguan ${fmt(downH, 2)} jam.`;
+        $('uTimeline').innerHTML = `
+          <div class="seg up" style="width:${pct}%">Online ${fmt(pct, 2)}%</div>
+          <div class="seg down" style="width:${100 - pct}%"></div>
+        `;
+
+        const slaBadge = $('uSlaBadge');
+        if (pct >= 99.9) {
+          slaBadge.textContent = '✓ Memenuhi Target SLA (≥ 99,9%)';
+          slaBadge.style.color = '#34d399';
+        } else {
+          slaBadge.textContent = '✕ Di bawah Target SLA (99,9%)';
+          slaBadge.style.color = '#fbbf24';
+        }
+
+        $('uf0').textContent = `${fmt(totalH)} jam`;
+        $('uf1').textContent = `${fmt(upH)} jam aktif`;
+        $('uf2').textContent = fmt(upH / totalH, 4);
+        $('uf3').textContent = `${fmt(pct, 4)}%`;
+
+        simState.scenarios.uptime = { startMin, endMin, downStartMin, downEndMin, downH, pct };
+      }
+
+      function buildRpoScenario() {
+        const backupH = numVal('rBackup', 0);
+        const restoreH = Math.max(0.5, numVal('rRestore', 0.5));
+        const incidentMin = parseTimeToMinutes('rStart', 600);
+        const backupMin = incidentMin - backupH * 60;
+        const recoverMin = incidentMin + restoreH * 60;
+
+        $('rRpo').textContent = `${fmt(backupH)} jam`;
+        $('rRpoSub').textContent = `${fmt(backupH * 60, 0)} menit potensi data hilang`;
+        $('rRto').textContent = `${fmt(restoreH)} jam`;
+        $('rRtoSub').textContent = `${fmt(restoreH * 60, 0)} menit durasi pemulihan`;
+
+        const bClock = formatClockHM(backupMin);
+        const iClock = formatClockHM(incidentMin);
+        const rClock = formatClockHM(recoverMin);
+        $('rScheduleSummary').textContent = `Backup ${bClock} · Insiden ${iClock} · Pulih ${rClock}`;
+
+        $('rf0').textContent = bClock;
+        $('rf0Sub').textContent = `Snapshot terakhir (${fmt(backupH)} jam sblm insiden)`;
+        $('rf1').textContent = `RPO: ${fmt(backupH)} jam`;
+        $('rf2').textContent = `Pulih ${fmt(restoreH)} jam`;
+        $('rf3').textContent = `RTO: ${fmt(restoreH)} jam`;
+        $('rf3Sub').textContent = `Layanan online pukul ${rClock}`;
+
+        simState.scenarios.rpo = { backupMin, incidentMin, recoverMin, backupH, restoreH };
+      }
+
+      function buildMttrScenario() {
+        const totalH = Math.max(0.5, numVal('tHours', 0.5));
+        const count = Math.max(1, Math.round(numVal('tCount', 1)));
+        const avgH = totalH / count;
+        const startMin = parseTimeToMinutes('tStart', 480);
+        const endMin = startMin + totalH * 60;
+
+        $('tResult').textContent = `${fmt(avgH)} jam`;
+        $('tMinute').textContent = `${fmt(avgH * 60, 0)} menit rata-rata per insiden`;
+        $('tEndEst').textContent = `Selesai pukul ${formatClockHM(endMin)}`;
+
+        $('tf0').textContent = `${fmt(totalH)} jam`;
+        $('tf1').textContent = `${count} insiden`;
+        $('tf2').textContent = `${fmt(totalH)} ÷ ${count}`;
+        $('tf3').textContent = `${fmt(avgH)} jam`;
+        $('tf3Sub').textContent = `${fmt(avgH * 60, 0)} menit per perbaikan`;
+
+        simState.scenarios.mttr = { startMin, endMin, totalH, count, avgH };
+      }
+
+      function buildMtbfScenario() {
+        const totalH = Math.max(1, numVal('bHours', 1));
+        const count = Math.max(1, Math.round(numVal('bCount', 1)));
+        const avgH = totalH / count;
+        const startMin = parseTimeToMinutes('bStart', 0);
+        const endMin = startMin + totalH * 60;
+
+        $('bResult').textContent = `${fmt(avgH)} jam`;
+        $('bDays').textContent = `Setara ≈ ${fmt(avgH / 24)} hari operasi stabil`;
+        $('bDayPill').textContent = `≈ ${fmt(avgH / 24)} hari antar gagal`;
+
+        $('bf0').textContent = `${fmt(totalH)} jam`;
+        $('bf1').textContent = `${count} kegagalan`;
+        $('bf2').textContent = `${fmt(totalH)} ÷ ${count}`;
+        $('bf3').textContent = `${fmt(avgH)} jam`;
+        $('bf3Sub').textContent = `≈ ${fmt(avgH / 24)} hari antar kegagalan`;
+
+        simState.scenarios.mtbf = { startMin, endMin, totalH, count, avgH };
+      }
+
+      function buildMttfScenario() {
+        const totalH = Math.max(1, numVal('fHours', 1));
+        const count = Math.max(1, Math.round(numVal('fCount', 1)));
+        const avgH = totalH / count;
+        const startMin = parseTimeToMinutes('fStart', 480);
+        const endMin = startMin + avgH * 60;
+
+        $('fResult').textContent = `${fmt(avgH)} jam`;
+        $('fDays').textContent = `Setara ≈ ${fmt(avgH / 24)} hari masa pakai komponen`;
+        $('fDayPill').textContent = `≈ ${fmt(avgH / 24)} hari umur pakai`;
+
+        $('ff0').textContent = `${fmt(totalH)} jam`;
+        $('ff1').textContent = `${count} unit`;
+        $('ff2').textContent = `${fmt(totalH)} ÷ ${count}`;
+        $('ff3').textContent = `${fmt(avgH)} jam`;
+        $('ff3Sub').textContent = `≈ ${fmt(avgH / 24)} hari umur rata-rata`;
+
+        simState.scenarios.mttf = { startMin, endMin, totalH, count, avgH };
+      }
+
+      function renderSimulationFrame(lab, t) {
+        if (lab === 'uptime') {
+          const sc = simState.scenarios.uptime;
+          const curMin = sc.startMin + (sc.endMin - sc.startMin) * t;
+          const curSec = curMin * 60;
+          const hm = formatClockHM(curMin);
+
+          pushLog('uptime', 'start', formatClockHM(sc.startMin), 'Pemantauan portal akademik dimulai (ONLINE).', 'success');
+
+          let statusType = 'online';
+          let statusLabel = 'LAYANAN ONLINE';
+          let step = 0;
+
+          if (sc.downH > 0 && curMin >= sc.downStartMin && curMin < sc.downEndMin) {
+            statusType = 'danger';
+            statusLabel = 'DOWNTIME / GANGGUAN';
+            step = 1;
+            pushLog('uptime', 'down', formatClockHM(sc.downStartMin), `Gangguan terdeteksi! Layanan offline selama ${fmt(sc.downH)} jam.`, 'danger');
+          } else if (curMin >= sc.downEndMin && sc.downH > 0) {
+            statusType = 'online';
+            statusLabel = 'PULIH & ONLINE';
+            step = t > 0.85 ? 3 : 2;
+            pushLog('uptime', 'recover', formatClockHM(sc.downEndMin), 'Layanan berhasil dipulihkan dan kembali online.', 'success');
+          } else if (t > 0.5) {
+            step = 2;
+          }
+
+          if (t >= 1) {
+            step = 3;
+            pushLog('uptime', 'done', hm, `Evaluasi selesai: Uptime akhir = ${fmt(sc.pct, 4)}%.`, 'info');
+          }
+
+          setFlowchartStage('uptime', step);
+          updateClockVisual('uptime', curSec, statusType, statusLabel, t * 100,
+            `Mulai ${formatClockHM(sc.startMin)}`, `Selesai ${formatClockHM(sc.endMin)}`);
+        }
+
+        if (lab === 'rpo') {
+          const sc = simState.scenarios.rpo;
+          const curMin = sc.backupMin + (sc.recoverMin - sc.backupMin) * t;
+          const curSec = curMin * 60;
+
+          pushLog('rpo', 'bkp', formatClockHM(sc.backupMin), `Backup otomatis selesai (RPO acuan ${fmt(sc.backupH)} jam).`, 'info');
+
+          let statusType = 'backup';
+          let statusLabel = 'OPERASI PASCA-BACKUP';
+          let step = 0;
+
+          if (curMin >= sc.incidentMin && curMin < sc.recoverMin) {
+            const halfRestore = sc.incidentMin + (sc.recoverMin - sc.incidentMin) * 0.45;
+            if (curMin < halfRestore) {
+              statusType = 'danger';
+              statusLabel = 'INSIDEN SERANGAN!';
+              step = 1;
+            } else {
+              statusType = 'recover';
+              statusLabel = 'PROSES PEMULIHAN (RTO)';
+              step = 2;
+            }
+            pushLog('rpo', 'inc', formatClockHM(sc.incidentMin), `Insiden terjadi! Potensi data hilang (RPO): ${fmt(sc.backupH)} jam.`, 'danger');
+          } else if (curMin >= sc.recoverMin) {
+            statusType = 'online';
+            statusLabel = 'LAYANAN PULIH';
+            step = 3;
+            pushLog('rpo', 'rec', formatClockHM(sc.recoverMin), `Pemulihan selesai dalam ${fmt(sc.restoreH)} jam (RTO terpenuhi).`, 'success');
+          }
+
+          setFlowchartStage('rpo', step);
+          updateClockVisual('rpo', curSec, statusType, statusLabel, t * 100,
+            `Backup ${formatClockHM(sc.backupMin)}`, `Pulih ${formatClockHM(sc.recoverMin)}`);
+        }
+
+        if (lab === 'mttr') {
+          const sc = simState.scenarios.mttr;
+          const curMin = sc.startMin + (sc.endMin - sc.startMin) * t;
+          const curSec = curMin * 60;
+          const idx = Math.min(sc.count, Math.floor(t * sc.count) + 1);
+
+          pushLog('mttr', 's', formatClockHM(sc.startMin), `Shift penanganan dimulai (${sc.count} tiket insiden).`, 'info');
+          if (t > 0.05) {
+            pushLog('mttr', `t_${idx}`, formatClockHM(curMin), `Menangani Insiden #${idx} (estimasi ${fmt(sc.avgH)} jam).`, 'warn');
+          }
+
+          let statusType = t >= 1 ? 'online' : 'recover';
+          let statusLabel = t >= 1 ? 'SEMUA TIKET SELESAI' : `PERBAIKAN INSIDEN #${idx}/${sc.count}`;
+          let step = t < 0.3 ? 0 : t < 0.65 ? 1 : t < 0.98 ? 2 : 3;
+
+          if (t >= 1) {
+            pushLog('mttr', 'done', formatClockHM(sc.endMin), `Seluruh insiden selesai. MTTR = ${fmt(sc.avgH)} jam.`, 'success');
+          }
+
+          setFlowchartStage('mttr', step);
+          updateClockVisual('mttr', curSec, statusType, statusLabel, t * 100,
+            `Mulai ${formatClockHM(sc.startMin)}`, `Selesai ${formatClockHM(sc.endMin)}`);
+        }
+
+        if (lab === 'mtbf') {
+          const sc = simState.scenarios.mtbf;
+          const curMin = sc.startMin + (sc.endMin - sc.startMin) * t;
+          const curSec = curMin * 60;
+          const cycle = Math.min(sc.count, Math.floor(t * sc.count) + 1);
+          const localFrac = (t * sc.count) % 1;
+
+          pushLog('mtbf', 's', formatClockHM(sc.startMin), `Pemantauan keandalan sistem dimulai (${fmt(sc.totalH)} jam).`, 'info');
+
+          let statusType = 'online';
+          let statusLabel = `OPERASI SIKLUS #${cycle}`;
+          if (t > 0.05 && localFrac > 0.85 && t < 1) {
+            statusType = 'danger';
+            statusLabel = `TITIK KEGAGALAN #${cycle}`;
+            pushLog('mtbf', `f_${cycle}`, formatClockHM(curMin), `Kegagalan ke-${cycle} tercatat setelah interval ≈ ${fmt(sc.avgH)} jam.`, 'danger');
+          }
+
+          let step = t < 0.3 ? 0 : t < 0.65 ? 1 : t < 0.98 ? 2 : 3;
+          if (t >= 1) {
+            statusLabel = 'EVALUASI MTBF SELESAI';
+            pushLog('mtbf', 'done', formatClockHM(sc.endMin), `Rata-rata MTBF = ${fmt(sc.avgH)} jam antar kegagalan.`, 'success');
+          }
+
+          setFlowchartStage('mtbf', step);
+          updateClockVisual('mtbf', curSec, statusType, statusLabel, t * 100,
+            `Mulai ${formatClockHM(sc.startMin)}`, `Akhir ${formatClockHM(sc.endMin)}`);
+        }
+
+        if (lab === 'mttf') {
+          const sc = simState.scenarios.mttf;
+          const curMin = sc.startMin + (sc.endMin - sc.startMin) * t;
+          const curSec = curMin * 60;
+          const elapsedH = sc.avgH * t;
+
+          pushLog('mttf', 's', formatClockHM(sc.startMin), `Pengujian ketahanan ${sc.count} unit komponen dimulai.`, 'info');
+
+          let statusType = t >= 1 ? 'danger' : 'online';
+          let statusLabel = t >= 1 ? 'BATAS UMUR MTTF TERCAPAI' : `UJI AKTIF (${fmt(elapsedH, 0)} JAM)`;
+          let step = t < 0.3 ? 0 : t < 0.65 ? 1 : t < 0.98 ? 2 : 3;
+
+          if (t >= 1) {
+            pushLog('mttf', 'done', formatClockHM(sc.endMin), `Rata-rata komponen mencapai kegagalan permanen pada ${fmt(sc.avgH)} jam (MTTF).`, 'danger');
+          }
+
+          setFlowchartStage('mttf', step);
+          updateClockVisual('mttf', curSec, statusType, statusLabel, t * 100,
+            `Uji ${formatClockHM(sc.startMin)}`, `Batas ${formatClockHM(sc.endMin)}`);
+        }
+      }
+
+      function stopEngine() {
+        simState.running = false;
+        simState.lastTs = null;
+        if (simState.rafId) {
+          cancelAnimationFrame(simState.rafId);
+          simState.rafId = null;
+        }
+      }
+
+      function tickLoop(ts) {
+        if (!simState.running) return;
+        if (!simState.lastTs) simState.lastTs = ts;
+        const dt = (ts - simState.lastTs) / 1000;
+        simState.lastTs = ts;
+
+        const baseDurationSec = 9;
+        simState.progress += (dt * simState.speed) / baseDurationSec;
+
+        if (simState.progress >= 1) {
+          simState.progress = 1;
+          renderSimulationFrame(simState.activeTab, 1);
+          stopEngine();
+          return;
+        }
+
+        renderSimulationFrame(simState.activeTab, simState.progress);
+        simState.rafId = requestAnimationFrame(tickLoop);
+      }
+
+      function recalcAndResetLab(lab) {
+        if (lab === 'uptime') buildUptimeScenario();
+        if (lab === 'rpo') buildRpoScenario();
+        if (lab === 'mttr') buildMttrScenario();
+        if (lab === 'mtbf') buildMtbfScenario();
+        if (lab === 'mttf') buildMttfScenario();
+
+        resetLog(lab);
+        renderSimulationFrame(lab, 0);
+        setFlowchartStage(lab, 3);
+      }
+
+      // =====================================================
+      // TANTANGAN MAHASISWA KONTEKSTUAL SESUAI TAB AKTIF
+      // =====================================================
+      const CHALLENGE_CONFIG = {
+        uptime: {
+          tabName: 'Uptime',
+          badge: 'Evaluasi SLA Uptime',
+          title: 'Uji Pemahaman: Target Layanan Kampus (SLA Uptime)',
+          desc: 'Kampus menetapkan target SLA uptime minimal dalam periode pengamatan tertentu (misal target 99,9% dalam 720 jam / 30 hari). Hitung batas downtime maksimum yang masih diperbolehkan agar SLA tidak dilanggar.',
+          label1: 'Target SLA Uptime (%)',
+          in1: { min: 0, max: 100, step: 0.01, val: 99.9 },
+          label2: 'Periode Pengamatan (jam)',
+          in2: { min: 1, max: 87600, step: 1, val: 720 },
+          evaluate(v1, v2) {
+            const targetPct = Math.min(100, Math.max(0, v1));
+            const periodH = Math.max(1, v2);
+            const allowFrac = 1 - targetPct / 100;
+            const maxDownH = periodH * allowFrac;
+            const maxDownMin = maxDownH * 60;
+
+            return {
+              summary: `Rumus: <code>Downtime Maks = Periode × (1 − Target ÷ 100)</code>. Untuk memenuhi SLA <b>${fmt(targetPct, 3)}%</b> selama <b>${fmt(periodH)} jam</b>, batas downtime maksimum yang diizinkan adalah <b>${fmt(maxDownH, 4)} jam</b> atau sekitar <b>${fmt(maxDownMin, 2)} menit</b>.`,
+              steps: [
+                { title: '1. Toleransi Gangguan', val: `100% − ${fmt(targetPct, 3)}% = ${fmt(allowFrac * 100, 3)}%` },
+                { title: `2. Batas Downtime (${fmt(periodH)} jam)`, val: `${fmt(maxDownH, 4)} jam (${fmt(maxDownMin, 2)} mnt)` },
+                { title: '3. Status Kepatuhan SLA', val: `Maks. ${fmt(maxDownMin, 1)} menit gangguan` }
+              ]
+            };
+          }
+        },
+        rpo: {
+          tabName: 'RPO & RTO',
+          badge: 'Kebijakan DRP Kampus',
+          title: 'Uji Pemahaman: Kebijakan Backup & Pemulihan Portal Akademik (RPO & RTO)',
+          desc: 'Kebijakan keamanan kampus mewajibkan batas maksimal kehilangan data transaksi KRS (RPO dalam menit) dan batas pemulihan pasca-serangan ransomware (RTO dalam menit). Hitung interval minimal backup otomatis dan tenggat layanan pulih jika serangan terjadi pukul 09:00.',
+          label1: 'Target RPO Maksimum (menit)',
+          in1: { min: 1, max: 1440, step: 1, val: 30 },
+          label2: 'Target RTO Maksimum (menit)',
+          in2: { min: 1, max: 4320, step: 1, val: 60 },
+          evaluate(v1, v2) {
+            const rpoMin = Math.max(1, v1);
+            const rtoMin = Math.max(1, v2);
+            const backupsPerDay = 1440 / rpoMin;
+            const deadlineClock = formatClockHM(9 * 60 + rtoMin);
+
+            return {
+              summary: `Rumus: <code>Frekuensi Backup = 1440 mnt ÷ RPO</code> &amp; <code>Tenggat Pulih = 09:00 + RTO</code>. Dengan target RPO <b>${fmt(rpoMin, 0)} menit</b>, backup otomatis wajib berjalan minimal setiap <b>${fmt(rpoMin, 0)} menit</b> (<b>${fmt(backupsPerDay, 1)} kali/hari</b>). Jika ransomware menyerang pukul <b>09:00</b>, layanan wajib pulih sebelum pukul <b>${deadlineClock}</b> (RTO <b>${fmt(rtoMin, 0)} menit</b>).`,
+              steps: [
+                { title: '1. Jadwal Cronjob Backup', val: `Tiap ${fmt(rpoMin, 0)} mnt (${fmt(backupsPerDay, 1)}x/hari)` },
+                { title: '2. Tenggat Pemulihan (09:00)', val: `Wajib online ≤ ${deadlineClock}` },
+                { title: '3. Status Kesiapan DRP', val: `RPO ${fmt(rpoMin, 0)}m · RTO ${fmt(rtoMin, 0)}m` }
+              ]
+            };
+          }
+        },
+        mttr: {
+          tabName: 'MTTR',
+          badge: 'Evaluasi Tim CSIRT',
+          title: 'Uji Pemahaman: Evaluasi SLA Perbaikan Tim CSIRT (MTTR)',
+          desc: 'Tim CSIRT kampus memiliki target batas SLA perbaikan rata-rata per insiden (jam) dan mencatat total jam penanganan untuk 4 insiden server selama bulan berjalan. Periksa apakah kinerja tim memenuhi SLA.',
+          label1: 'Target SLA Perbaikan Maks (jam)',
+          in1: { min: 0.25, max: 48, step: 0.25, val: 2 },
+          label2: 'Total Jam Perbaikan (4 insiden)',
+          in2: { min: 0.5, max: 500, step: 0.5, val: 6 },
+          evaluate(v1, v2) {
+            const slaLimit = Math.max(0.25, v1);
+            const totalH = Math.max(0.5, v2);
+            const incidents = 4;
+            const mttrH = totalH / incidents;
+            const mttrMin = mttrH * 60;
+            const ok = mttrH <= slaLimit;
+
+            return {
+              summary: `Rumus: <code>MTTR = Total Jam Perbaikan ÷ 4 Insiden</code>. Rata-rata perbaikan aktual tim adalah <b>${fmt(mttrH, 2)} jam</b> (<b>${fmt(mttrMin, 0)} menit</b> per insiden). Dibandingkan target SLA maks <b>${fmt(slaLimit)} jam</b>, tim berstatus <b>${ok ? 'MEMENUHI SLA' : 'MELANGGAR SLA'}</b>.`,
+              steps: [
+                { title: '1. Perhitungan MTTR Aktual', val: `${fmt(totalH)} jam ÷ 4 = ${fmt(mttrH, 2)} jam` },
+                { title: '2. Perbandingan Target SLA', val: `${fmt(mttrH, 2)} jam vs batas ${fmt(slaLimit)} jam` },
+                { title: '3. Keputusan Evaluasi', val: ok ? '✓ MEMENUHI SLA' : '✕ MELEBIHI BATAS SLA' }
+              ]
+            };
+          }
+        },
+        mtbf: {
+          tabName: 'MTBF',
+          badge: 'Keandalan Server SIAKAD',
+          title: 'Uji Pemahaman: Evaluasi Keandalan Server Kampus (MTBF)',
+          desc: 'Server SIAKAD dipantau selama 720 jam (30 hari) dengan target minimal MTBF tertentu. Masukkan target MTBF minimal (jam) dan jumlah gangguan yang terjadi dalam 720 jam untuk mengevaluasi keandalannya.',
+          label1: 'Target MTBF Minimal (jam)',
+          in1: { min: 1, max: 10000, step: 1, val: 240 },
+          label2: 'Jumlah Gangguan dalam 720 Jam',
+          in2: { min: 1, max: 100, step: 1, val: 2 },
+          evaluate(v1, v2) {
+            const targetMtbf = Math.max(1, v1);
+            const failures = Math.max(1, Math.round(v2));
+            const actualMtbf = 720 / failures;
+            const ok = actualMtbf >= targetMtbf;
+
+            return {
+              summary: `Rumus: <code>MTBF Aktual = 720 jam ÷ Jumlah Gangguan</code>. Dengan <b>${failures} kali gangguan</b> dalam 720 jam, nilai MTBF aktual adalah <b>${fmt(actualMtbf, 1)} jam</b> (<b>${fmt(actualMtbf / 24, 1)} hari</b>). Dibandingkan target minimal <b>${fmt(targetMtbf)} jam</b>, status keandalan server adalah <b>${ok ? 'MEMENUHI TARGET' : 'DI BAWAH TARGET'}</b>.`,
+              steps: [
+                { title: '1. Hitung MTBF Aktual (720j)', val: `720 ÷ ${failures} = ${fmt(actualMtbf, 1)} jam` },
+                { title: '2. Bandingkan Target Minimal', val: `${fmt(actualMtbf, 1)} jam vs ${fmt(targetMtbf)} jam` },
+                { title: '3. Status Keandalan Server', val: ok ? '✓ ANDAL (MEMENUHI)' : '✕ PERLU AUDIT KEANDALAN' }
+              ]
+            };
+          }
+        },
+        mttf: {
+          tabName: 'MTTF',
+          badge: 'Perencanaan Pengadaan Hardware',
+          title: 'Uji Pemahaman: Jadwal Penggantian Preventif SSD Server (MTTF)',
+          desc: 'Pabrikan mencantumkan nilai rata-rata umur pakai SSD server (MTTF dalam jam). Untuk mencegah kerusakan mendadak saat masa ujian, tim IT mengganti SSD secara preventif pada persentase ambang tertentu dari MTTF.',
+          label1: 'MTTF Pabrikan SSD (jam)',
+          in1: { min: 100, max: 1000000, step: 100, val: 12000 },
+          label2: 'Ambang Penggantian Preventif (%)',
+          in2: { min: 10, max: 100, step: 5, val: 80 },
+          evaluate(v1, v2) {
+            const mttfH = Math.max(100, v1);
+            const pct = Math.min(100, Math.max(10, v2));
+            const replaceH = mttfH * (pct / 100);
+            const replaceDays = replaceH / 24;
+
+            return {
+              summary: `Rumus: <code>Jadwal Ganti = MTTF × (Ambang % ÷ 100)</code>. Dengan MTTF pabrikan <b>${fmt(mttfH, 0)} jam</b> dan ambang preventif <b>${fmt(pct, 0)}%</b>, SSD wajib diganti pada usia operasi <b>${fmt(replaceH, 0)} jam</b> atau sekitar <b>${fmt(replaceDays, 1)} hari</b>.`,
+              steps: [
+                { title: '1. Umur Nominal Pabrikan', val: `${fmt(mttfH, 0)} jam (${fmt(mttfH / 24, 0)} hari)` },
+                { title: `2. Batas Preventif (${fmt(pct, 0)}%)`, val: `${fmt(replaceH, 0)} jam operasi` },
+                { title: '3. Rekomendasi Pengadaan', val: `Ganti unit ≤ ${fmt(replaceDays, 1)} hari` }
+              ]
+            };
+          }
+        }
+      };
+
+      function updateChallengeContext(lab) {
+        const cfg = CHALLENGE_CONFIG[lab] || CHALLENGE_CONFIG.uptime;
+        $('chTabLabel').textContent = cfg.tabName;
+        $('chBadge').textContent = cfg.badge;
+        $('chTitle').textContent = cfg.title;
+        $('chDesc').textContent = cfg.desc;
+        $('chLabel1').textContent = cfg.label1;
+        $('chLabel2').textContent = cfg.label2;
+
+        const i1 = $('chInput1');
+        i1.min = cfg.in1.min;
+        i1.max = cfg.in1.max;
+        i1.step = cfg.in1.step;
+        i1.value = cfg.in1.val;
+
+        const i2 = $('chInput2');
+        i2.min = cfg.in2.min;
+        i2.max = cfg.in2.max;
+        i2.step = cfg.in2.step;
+        i2.value = cfg.in2.val;
+
+        const res = $('challengeResult');
+        res.classList.add('hidden');
+        res.innerHTML = '';
+
+        const card = $('challengeCard');
+        card.classList.remove('fade-in');
+        void card.offsetWidth;
+        card.classList.add('fade-in');
+      }
+
+      function runChallenge() {
+        const cfg = CHALLENGE_CONFIG[simState.activeTab] || CHALLENGE_CONFIG.uptime;
+        const v1 = numVal('chInput1', cfg.in1.min);
+        const v2 = numVal('chInput2', cfg.in2.min);
+        const out = cfg.evaluate(v1, v2);
+
+        const res = $('challengeResult');
+        res.classList.remove('hidden');
+        res.innerHTML = `
+          <div>${out.summary}</div>
+          <div class="mini-flowchart">
+            <div class="mini-node" data-mstep="0">
+              <small>${out.steps[0].title}</small>
+              <strong>${out.steps[0].val}</strong>
+            </div>
+            <div class="mini-sep" data-mstep="1">➔</div>
+            <div class="mini-node" data-mstep="1">
+              <small>${out.steps[1].title}</small>
+              <strong>${out.steps[1].val}</strong>
+            </div>
+            <div class="mini-sep" data-mstep="2">➔</div>
+            <div class="mini-node final" data-mstep="2">
+              <small>${out.steps[2].title}</small>
+              <strong>${out.steps[2].val}</strong>
+            </div>
+          </div>
+        `;
+
+        res.querySelectorAll('[data-mstep]').forEach((el) => {
+          const s = Number(el.dataset.mstep || 0);
+          setTimeout(() => el.classList.add('active'), 60 + s * 180);
+        });
+      }
+
+      // =====================================================
+      // EVENT LISTENERS
+      // =====================================================
+      document.querySelectorAll('.tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopEngine();
+          document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+          btn.classList.add('active');
+
+          const selected = btn.dataset.tab;
+          simState.activeTab = selected;
+          simState.progress = 0;
+
+          LAB_IDS.forEach((id) => {
+            const panel = $(id);
+            const show = id === selected;
+            panel.classList.toggle('hidden', !show);
+            if (show) {
+              panel.classList.remove('fade-in');
+              void panel.offsetWidth;
+              panel.classList.add('fade-in');
+            }
+          });
+
+          recalcAndResetLab(selected);
+          updateChallengeContext(selected);
+        });
+      });
+
+      document.querySelectorAll('.sim-toolbar').forEach((bar) => {
+        const lab = bar.dataset.lab;
+        bar.querySelectorAll('[data-action]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            if (action === 'start') {
+              if (simState.progress >= 1) {
+                simState.progress = 0;
+                resetLog(lab);
+              }
+              if (!simState.running) {
+                simState.running = true;
+                simState.lastTs = null;
+                simState.rafId = requestAnimationFrame(tickLoop);
+              }
+            } else if (action === 'pause') {
+              stopEngine();
+            } else if (action === 'reset') {
+              stopEngine();
+              simState.progress = 0;
+              recalcAndResetLab(lab);
+            }
+          });
+        });
+
+        bar.querySelectorAll('.speed-btn').forEach((spBtn) => {
+          spBtn.addEventListener('click', () => {
+            const spd = Number(spBtn.dataset.speed) || 1;
+            simState.speed = spd;
+            document.querySelectorAll('.speed-btn').forEach((b) => {
+              b.classList.toggle('active', Number(b.dataset.speed) === spd);
+            });
+          });
+        });
+      });
+
+      const inputMap = {
+        uTotal: 'uptime', uDown: 'uptime', uStart: 'uptime',
+        rBackup: 'rpo', rRestore: 'rpo', rStart: 'rpo',
+        tHours: 'mttr', tCount: 'mttr', tStart: 'mttr',
+        bHours: 'mtbf', bCount: 'mtbf', bStart: 'mtbf',
+        fHours: 'mttf', fCount: 'mttf', fStart: 'mttf'
+      };
+
+      Object.entries(inputMap).forEach(([id, lab]) => {
+        const el = $(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            stopEngine();
+            simState.progress = 0;
+            recalcAndResetLab(lab);
+          });
+        }
+      });
+
+      $('btnCheckChallenge').addEventListener('click', runChallenge);
+
+      // Inisialisasi awal seluruh modul
+      initClockPanels();
+      LAB_IDS.forEach(recalcAndResetLab);
+      updateChallengeContext('uptime');
+    });
+  </script>
+</body>
+</html>
