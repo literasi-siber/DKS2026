@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Threat Hunting dan Analisis Log — Simulasi Interaktif</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#040a18',
+              900: '#0a1428',
+              800: '#10203d',
+              700: '#1a3158',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060d1f;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 88% 85%, rgba(245, 158, 11, 0.08) 0%, transparent 42%);
+    }
+
+    .grid-bg {
+      background-size: 26px 26px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .animate-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    .log-line-active {
+      background-color: rgba(14, 165, 233, 0.2) !important;
+      border-left: 3px solid #38bdf8;
+    }
+
+    .step-active {
+      border-color: #38bdf8 !important;
+      background-color: rgba(14, 165, 233, 0.15) !important;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+      transform: translateY(-2px);
+    }
+
+    @keyframes pulseThreat {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.6)); }
+      50% { filter: drop-shadow(0 0 18px rgba(244, 63, 94, 0.95)); }
+    }
+    .threat-glow { animation: pulseThreat 1.6s ease-in-out infinite; }
+
+    /* Efek Sinematik Adegan Film */
+    @keyframes redAlertFlash {
+      0%, 100% { box-shadow: inset 0 0 0px rgba(239, 68, 68, 0); }
+      50% { box-shadow: inset 0 0 70px rgba(239, 68, 68, 0.35); }
+    }
+    .cinema-red-alert {
+      animation: redAlertFlash 1.2s ease-in-out infinite;
+      border-color: rgba(248, 113, 113, 0.85) !important;
+    }
+
+    @keyframes packetShoot {
+      0% { transform: translateX(0px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateX(655px); opacity: 0; }
+    }
+    .anim-packet-attack {
+      animation: packetShoot 2.1s ease-in-out infinite;
+    }
+
+    @keyframes scanlineMove {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    .crt-scanline {
+      background: linear-gradient(to bottom, transparent, rgba(56, 189, 248, 0.08), transparent);
+      animation: scanlineMove 3.2s linear infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-navy-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-400/30 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Threat Hunting dan Analisis Log
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Media pembelajaran interaktif pencarian ancaman proaktif &amp; investigasi Windows Event ID 4624
+          </p>
+        </div>
+      </div>
+      <!-- Tab Utama: Materi & Adegan vs SIEM & 5 Sumber Log -->
+      <div class="flex items-center bg-navy-900 p-1 rounded-xl border border-slate-700/70 self-start sm:self-auto gap-1">
+        <button id="main-tab-materi" onclick="switchMainTab('materi')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow">
+          Materi &amp; Adegan
+        </button>
+        <button id="main-tab-siem" onclick="switchMainTab('siem')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">
+          SIEM &amp; 5 Sumber Log
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ========================================== -->
+    <!-- MAIN VIEW 1: MATERI & ADEGAN FILM          -->
+    <!-- ========================================== -->
+    <div id="main-view-materi" class="space-y-6">
+
+    <!-- LIVE THREAT HUNTING LAB (SIMULASI INTERAKTIF & SKENARIO INSIDEN) -->
+    <section id="hunt-lab-section" class="bg-navy-900/95 border-2 border-sky-500/45 rounded-2xl overflow-hidden shadow-2xl transition-all duration-500 relative">
+      <div class="crt-scanline absolute inset-0 z-10 opacity-40"></div>
+      <div class="px-5 py-3.5 bg-navy-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-20">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              Live Threat Hunting Lab — Mode Adegan Film
+              <span id="lab-status-badge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono text-[10px] font-bold">SIAP BERBURU</span>
+            </h2>
+            <p class="text-[11px] sm:text-xs text-slate-400">Tonton skenario dramatis secara otomatis atau jalankan tiap langkah layaknya analis SOC di ruang kendali.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button id="btn-cinema-play" onclick="playCinemaMode()" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-lg shadow-sky-500/25 transition-all flex items-center gap-1.5">
+            ▶ Putar Adegan
+          </button>
+          <button onclick="resetHuntLab()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition-all">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtitle / Narasi Adegan Film -->
+      <div class="px-5 py-2.5 bg-black/50 border-b border-slate-800/90 flex items-center gap-3 relative z-20">
+        <span class="px-2 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px] font-extrabold tracking-wider shrink-0">SCENE</span>
+        <p id="cinema-subtitle" class="text-xs sm:text-sm text-sky-200 font-medium italic">
+          "08:45 WIB. Ruang SOC tenang... hingga satu email phishing menyusup ke kotak masuk staf bernama Budi."
+        </p>
+      </div>
+
+      <!-- Peta Animasi Skenario Insiden -->
+      <div class="grid-bg border-b border-slate-800 p-3 overflow-x-auto relative z-20">
+        <svg viewBox="0 0 880 150" class="w-full h-auto min-w-[680px] block select-none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Jalur Koneksi Dasar -->
+          <g stroke="#334155" stroke-width="2" stroke-dasharray="5 5" fill="none">
+            <path d="M 135 75 L 275 75"/>
+            <path d="M 355 75 L 495 75"/>
+            <path d="M 575 75 L 715 75"/>
+          </g>
+          <!-- Jalur Animasi Aktif -->
+          <path id="lab-link-1" d="M 135 75 L 275 75" stroke="#f59e0b" stroke-width="3" class="animate-dash" opacity="0.25"/>
+          <path id="lab-link-2" d="M 355 75 L 495 75" stroke="#ef4444" stroke-width="3" class="animate-dash" opacity="0.25"/>
+          <path id="lab-link-3" d="M 575 75 L 715 75" stroke="#38bdf8" stroke-width="3" class="animate-dash" opacity="0.25"/>
+
+          <!-- Paket Serangan Meluncur Cepat (Sinematik) -->
+          <g id="cinema-packet" style="display: none;">
+            <g class="anim-packet-attack">
+              <rect x="85" y="65" width="38" height="20" rx="5" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/>
+              <text x="104" y="78" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800" font-family="JetBrains Mono, monospace">HACK</text>
+            </g>
+          </g>
+          <!-- Jalur Animasi Aktif -->
+          <path id="lab-link-1" d="M 135 75 L 275 75" stroke="#f59e0b" stroke-width="3" class="animate-dash" opacity="0.25"/>
+          <path id="lab-link-2" d="M 355 75 L 495 75" stroke="#ef4444" stroke-width="3" class="animate-dash" opacity="0.25"/>
+          <path id="lab-link-3" d="M 575 75 L 715 75" stroke="#38bdf8" stroke-width="3" class="animate-dash" opacity="0.25"/>
+
+          <!-- Node 1: Email Phishing -->
+          <g id="lab-node-phish" transform="translate(95, 75)">
+            <rect x="-38" y="-26" width="76" height="52" rx="10" fill="#1c1917" stroke="#f59e0b" stroke-width="2"/>
+            <text x="0" y="-4" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">T1566</text>
+            <text x="0" y="10" text-anchor="middle" fill="#fef3c7" font-size="8">Email Phish</text>
+            <text x="0" y="42" text-anchor="middle" fill="#94a3b8" font-size="8">08:45 WIB</text>
+          </g>
+
+          <!-- Node 2: IP Penyerang -->
+          <g id="lab-node-ip" transform="translate(315, 75)">
+            <rect x="-42" y="-26" width="84" height="52" rx="10" fill="#2a121b" stroke="#ef4444" stroke-width="2"/>
+            <text x="0" y="-4" text-anchor="middle" fill="#fca5a5" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">T1078</text>
+            <text x="0" y="10" text-anchor="middle" fill="#fee2e2" font-size="7.5" font-family="JetBrains Mono, monospace">185.220.101.45</text>
+            <text x="0" y="42" text-anchor="middle" fill="#fca5a5" font-size="8">IP Asing</text>
+          </g>
+
+          <!-- Node 3: Event ID 4624 (Akun budi) -->
+          <g id="lab-node-log" transform="translate(535, 75)">
+            <rect x="-42" y="-26" width="84" height="52" rx="10" fill="#0f2942" stroke="#38bdf8" stroke-width="2"/>
+            <text x="0" y="-4" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">ID: 4624</text>
+            <text x="0" y="10" text-anchor="middle" fill="#e0f2fe" font-size="8">Akun: budi</text>
+            <text x="0" y="42" text-anchor="middle" fill="#7dd3fc" font-size="8">LogonType 3</text>
+          </g>
+
+          <!-- Node 4: Server Internal -->
+          <g id="lab-node-srv" transform="translate(755, 75)">
+            <rect x="-42" y="-26" width="84" height="52" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+            <text x="0" y="-4" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">INTERNAL</text>
+            <text x="0" y="10" text-anchor="middle" fill="#d1fae5" font-size="8">File Server</text>
+            <text x="0" y="42" text-anchor="middle" fill="#6ee7b7" font-size="8" id="lab-srv-status">Dipantau</text>
+          </g>
+
+          <!-- Perisai Firewall Blokir (Muncul saat Langkah 3 / Blokir) -->
+          <g id="lab-block-shield" transform="translate(645, 75)" style="display: none;">
+            <path d="M0 -34 L26 -24 L26 2 C26 20, 14 30, 0 36 C-14 30, -26 20, -26 2 L-26 -24 Z" fill="#065f46" stroke="#34d399" stroke-width="2.5"/>
+            <text x="0" y="-2" text-anchor="middle" fill="#ecfdf5" font-size="7.5" font-weight="900" font-family="JetBrains Mono, monospace">BLOCK</text>
+            <text x="0" y="10" text-anchor="middle" fill="#6ee7b7" font-size="7" font-weight="800" font-family="JetBrains Mono, monospace">ACTIVE</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Kontrol Aksi Lab & Konsol SIEM -->
+      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Langkah Misi Analis SOC</div>
+          <button id="btn-hunt-1" onclick="runHuntStep(1)" class="w-full text-left p-3 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 transition-all flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">1. Jalankan Kueri Log (SIEM)</div>
+              <div class="text-[11px] font-mono text-sky-300 mt-0.5">EventID=4624 AND Account=budi</div>
+            </div>
+            <span class="px-2 py-1 rounded bg-sky-500 text-white text-[10px] font-bold">Jalankan</span>
+          </button>
+
+          <button id="btn-hunt-2" onclick="runHuntStep(2)" disabled class="w-full text-left p-3 rounded-xl border border-slate-700 bg-navy-950/60 opacity-50 transition-all flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">2. Korelasi Email &amp; IP Asing</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Hubungkan T1566 → 185.220.101.45</div>
+            </div>
+            <span class="px-2 py-1 rounded bg-slate-700 text-slate-200 text-[10px] font-bold">Validasi</span>
+          </button>
+
+          <button id="btn-hunt-3" onclick="runHuntStep(3)" disabled class="w-full text-left p-3 rounded-xl border border-slate-700 bg-navy-950/60 opacity-50 transition-all flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">3. Tindak Lanjut / Mitigasi</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Blokir IP &amp; reset kredensial budi</div>
+            </div>
+            <span class="px-2 py-1 rounded bg-slate-700 text-slate-200 text-[10px] font-bold">Blokir</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 bg-navy-950 border border-slate-800 rounded-xl p-3.5 flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
+            <span class="text-[11px] font-mono font-bold text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              SIEM-HUNTER // LIVE LOG STREAM
+            </span>
+            <span class="text-[10px] font-mono text-slate-500">win-security-log</span>
+          </div>
+          <div id="lab-terminal" class="font-mono text-[11px] space-y-1.5 overflow-y-auto h-44 pr-1 text-slate-300">
+            <div class="text-slate-500">[SISTEM] Skenario dimuat: Laporan email phishing diterima pukul 08:45 WIB.</div>
+            <div class="text-sky-300">[HIPOTESIS] Cari login tidak wajar menggunakan akun korban <strong>budi</strong>.</div>
+            <div class="text-amber-300">[ARAHAN] Klik <strong>Langkah 1</strong> di samping untuk mulai memindai log.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BARIS 1: KONSEP UTAMA & ALUR THREAT HUNTING (SIKLUS) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Konsep Utama -->
+      <section class="lg:col-span-4 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Konsep Utama</h2>
+        </div>
+        <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-200 flex-1">
+          <div class="flex items-start gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 mt-1.5 shrink-0"></span>
+            <p class="leading-relaxed">
+              <strong class="text-sky-300">Threat Hunting:</strong> aktivitas proaktif untuk mencari indikasi ancaman yang belum terdeteksi oleh sistem keamanan.
+            </p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 mt-1.5 shrink-0"></span>
+            <p class="leading-relaxed">
+              <strong class="text-indigo-300">Analisis Log:</strong> proses mengumpulkan, meneliti, dan memahami data log untuk menemukan aktivitas mencurigakan atau bukti serangan.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alur Threat Hunting (Siklus) -->
+      <section class="lg:col-span-8 bg-navy-900/95 border border-sky-500/35 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30 flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-white">Alur <em>Threat Hunting</em> (Siklus)</h2>
+          <button onclick="runCycleDemo()" id="btn-cycle-demo" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 text-xs font-bold transition-all">
+            ▶ Putar Siklus
+          </button>
+        </div>
+        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="cycle-steps">
+            <!-- Diisi otomatis oleh JS -->
+          </div>
+          <div id="cycle-detail" class="bg-navy-950/80 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-200 flex items-center gap-3">
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-xs font-bold shrink-0">TAHAP 1</span>
+            <span id="cycle-detail-text">Merumuskan dugaan ancaman (hipotesis) berdasarkan tren serangan atau intelijen ancaman terbaru.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARIS 2: SUMBER LOG YANG UMUM & CONTOH HIPOTESIS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Sumber Log yang Umum -->
+      <section class="lg:col-span-6 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Sumber Log yang Umum</h2>
+        </div>
+        <div class="p-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="w-9 h-9 mx-auto rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h7v5H4V6zm9 0h7v5h-7V6zM4 13h7v5H4v-5zm9 0h7v5h-7v-5z"/></svg>
+            </div>
+            <div class="text-[11px] font-bold text-white leading-tight">Log Sistem</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">(OS)</div>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="w-9 h-9 mx-auto rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="text-[11px] font-bold text-white leading-tight">Log Firewall</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">&amp; Network</div>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="w-9 h-9 mx-auto rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <div class="text-[11px] font-bold text-white leading-tight">Log Email</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">(Email Security)</div>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="w-9 h-9 mx-auto rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <div class="text-[11px] font-bold text-white leading-tight">Log EDR</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">(Endpoint)</div>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-3 text-center col-span-2 sm:col-span-1">
+            <div class="w-9 h-9 mx-auto rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2"/></svg>
+            </div>
+            <div class="text-[11px] font-bold text-white leading-tight">Log Aplikasi</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">(Server / Web)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contoh Hipotesis (Kasus Phishing) -->
+      <section class="lg:col-span-6 bg-navy-900/95 border border-amber-400/40 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-amber-950/40 border-b border-amber-400/30">
+          <h2 class="text-base font-extrabold text-white">Contoh Hipotesis <span class="text-amber-300">(Kasus <em>Phishing</em>)</span></h2>
+        </div>
+        <div class="p-5 flex-1 flex items-center">
+          <div class="w-full bg-amber-500/10 border border-amber-400/30 rounded-xl p-4 flex items-start gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 text-lg">
+              💡
+            </span>
+            <p class="text-sm sm:text-base text-slate-100 leading-relaxed">
+              <strong class="text-amber-300">Hipotesis:</strong> <em>“Terdapat login tidak wajar menggunakan akun korban setelah penerimaan email phishing.”</em>
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARIS 3: CONTOH ANALISIS LOG – EVENT ID 4624 (INTERAKTIF) & KORELASI -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Contoh Analisis Log - Event ID 4624 (Windows) -->
+      <section class="lg:col-span-6 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30 flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-white">Contoh Analisis Log – Event ID 4624 <span class="text-sky-300">(Windows)</span></h2>
+          <span class="text-[10px] font-mono text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded">Klik baris log</span>
+        </div>
+
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 flex-1">
+          <!-- Potongan Log (Interaktif) -->
+          <div class="sm:col-span-7 bg-navy-950 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="px-3 py-2 bg-slate-900 border-b border-slate-800 text-[11px] font-mono font-bold text-slate-300">
+              Potongan Log (contoh) — Windows Security
+            </div>
+            <div class="p-2 space-y-1 font-mono text-xs" id="log-lines">
+              <button onclick="selectLogField('eventid')" id="log-eventid" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors flex justify-between gap-2">
+                <span class="text-slate-400">EventID</span><span class="text-sky-300 font-bold">4624</span>
+              </button>
+              <button onclick="selectLogField('account')" id="log-account" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors flex justify-between gap-2">
+                <span class="text-slate-400">Account</span><span class="text-amber-300 font-bold">budi</span>
+              </button>
+              <button onclick="selectLogField('logontype')" id="log-logontype" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors flex justify-between gap-2">
+                <span class="text-slate-400">LogonType</span><span class="text-purple-300 font-bold">3 (Network)</span>
+              </button>
+              <button onclick="selectLogField('sourceip')" id="log-sourceip" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors flex justify-between gap-2">
+                <span class="text-slate-400">Source IP</span><span class="text-red-400 font-bold">185.220.101.45</span>
+              </button>
+              <button onclick="selectLogField('logontime')" id="log-logontime" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors flex justify-between gap-2">
+                <span class="text-slate-400">LogonTime</span><span class="text-emerald-300 font-bold">2026-01-15 09:24:10</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Analisis -->
+          <div class="sm:col-span-5 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5 text-xs text-slate-200">
+              <div class="font-bold text-white border-b border-slate-800 pb-1">Analisis</div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">✓</span>
+                <span>Login berhasil oleh akun <strong>budi</strong>.</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">✓</span>
+                <span>Berasal dari IP asing (<strong>185.220.101.45</strong>).</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">✓</span>
+                <span>Terjadi pada waktu yang tidak biasa (di luar jam kerja).</span>
+              </div>
+            </div>
+
+            <div id="log-field-note" class="bg-sky-950/50 border border-sky-500/30 rounded-lg p-2.5 text-[11px] text-sky-200">
+              Klik salah satu baris di <strong>Potongan Log</strong> untuk melihat arti teknisnya.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Korelasi & Kesimpulan -->
+      <section class="lg:col-span-6 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Korelasi &amp; Kesimpulan</h2>
+        </div>
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center flex-1">
+          <!-- Korelasi -->
+          <div class="sm:col-span-6 bg-navy-950/80 border border-slate-800 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm text-slate-200">
+            <h3 class="font-bold text-sky-300 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+              Korelasi dengan Konteks Lain
+            </h3>
+            <ul class="space-y-2 text-xs">
+              <li class="flex items-start gap-2">
+                <span class="text-sky-400 font-bold">✓</span>
+                <span>Sebelumnya ada email phishing (<strong>T1566</strong>).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-sky-400 font-bold">✓</span>
+                <span>Diikuti oleh login dari IP asing (<strong>T1078</strong>).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-sky-400 font-bold">✓</span>
+                <span>Dilanjutkan akses ke beberapa sistem internal.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Kesimpulan -->
+          <div class="sm:col-span-6 bg-rose-950/40 border border-rose-500/40 rounded-xl p-4 space-y-2">
+            <h3 class="text-xs sm:text-sm font-bold text-rose-300 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
+              Kesimpulan
+            </h3>
+            <p class="text-xs sm:text-sm text-rose-100 leading-relaxed font-medium">
+              Terdapat indikasi kuat akun korban telah dikompromikan dan digunakan oleh penyerang.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARIS 4: CATATAN PENTING & MANFAAT -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Catatan Penting -->
+      <section class="lg:col-span-6 bg-amber-950/25 border-2 border-amber-400/40 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-3 bg-amber-950/50 border-b border-amber-400/30">
+          <h2 class="text-base font-extrabold text-amber-300 flex items-center gap-2">
+            <span>⚠️</span> Catatan Penting
+          </h2>
+        </div>
+        <ul class="p-5 space-y-2.5 text-xs sm:text-sm text-slate-200">
+          <li class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+            <span>Event ID 4624 (login berhasil) <strong>bukan bukti serangan secara otomatis</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+            <span>Perlu analisis <strong>konteks yang lebih lengkap</strong>, seperti: IP sumber, lokasi, waktu, akun yang digunakan, dan pola aktivitas selanjutnya.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+            <span>Gunakan korelasi beberapa log dan IoC untuk meningkatkan keyakinan analisis.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Manfaat -->
+      <section class="lg:col-span-6 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-3 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Manfaat</h2>
+        </div>
+        <ul class="p-5 space-y-2.5 text-xs sm:text-sm text-slate-200">
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Menemukan ancaman yang belum terdeteksi otomatis oleh sistem.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Memvalidasi hasil deteksi (misalnya dari SIEM/EDR) dengan analisis lebih dalam.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Mengidentifikasi pola serangan dan potensi dampak lebih lanjut.</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    </div><!-- END main-view-materi -->
+
+    <!-- ========================================== -->
+    <!-- MAIN VIEW 2: SIEM & 5 SUMBER LOG           -->
+    <!-- ========================================== -->
+    <div id="main-view-siem" class="hidden space-y-6">
+
+      <!-- REAL-WORLD SIEM LOG EXPLORER & SIMULATOR ANALISIS LOG -->
+      <section class="bg-navy-900/95 border border-sky-500/40 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="px-5 py-3.5 bg-navy-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-white">SIEM Log Explorer — Latihan Analisis Log Nyata</h2>
+              <p class="text-[11px] sm:text-xs text-slate-400">Filter log normal vs. mencurigakan untuk menemukan jejak serangan tersembunyi (<em>needle in a haystack</em>).</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="siem-search" oninput="filterSiemLogs()" type="text" placeholder="Cari IP, user, EventID..." class="px-3 py-1.5 rounded-lg bg-navy-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 font-mono w-48 sm:w-56">
+            <button id="btn-only-anom" onclick="toggleAnomalyOnly()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 border border-slate-700 text-slate-200 text-xs font-semibold transition-all">
+              Hanya Anomali
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse font-mono text-[11px] sm:text-xs">
+            <thead>
+              <tr class="bg-navy-950/90 border-b border-slate-800 text-sky-300 uppercase">
+                <th class="py-2.5 px-4">Waktu (WIB)</th>
+                <th class="py-2.5 px-4">Sumber</th>
+                <th class="py-2.5 px-4">Event / Aksi</th>
+                <th class="py-2.5 px-4">User / Host</th>
+                <th class="py-2.5 px-4">Detail Teknis</th>
+                <th class="py-2.5 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="siem-table-body" class="divide-y divide-slate-800/70 text-slate-300">
+              <!-- Diisi oleh JS -->
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 bg-navy-950/80 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
+          <span id="siem-count-info">Menampilkan 8 dari 8 baris log</span>
+          <span class="text-sky-300">Tips: Coba ketik <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">185.220</code> atau <code class="bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">4624</code> di kolom pencarian!</span>
+        </div>
+      </section>
+
+      <!-- SIMULASI 5 SUMBER LOG DALAM MASING-MASING TAB -->
+      <section class="bg-navy-900/95 border border-sky-500/40 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="px-5 py-3.5 bg-navy-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-white">Simulasi 5 Sumber Log (Tab Interaktif)</h2>
+              <p class="text-[11px] sm:text-xs text-slate-400">Pilih tab sumber log di bawah untuk melihat format log asli &amp; simulasi pengiriman log ke SIEM.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button onclick="sendCurrentTabToSiem()" id="btn-send-siem" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5">
+              📤 Kirim Log ke SIEM
+            </button>
+            <button onclick="simulateCurrentLogTab()" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition-all flex items-center gap-1.5">
+              ⚡ Simulasikan Hunt Tab Ini
+            </button>
+          </div>
+        </div>
+
+        <!-- Bar Tab 5 Sumber Log -->
+        <div class="px-4 sm:px-5 pt-3 bg-navy-950/60 border-b border-slate-800 overflow-x-auto">
+          <div id="source-log-tabs" class="flex items-center gap-2 min-w-max pb-3">
+            <!-- Diisi otomatis oleh JavaScript -->
+          </div>
+        </div>
+
+        <!-- Visualisasi Pipeline Pengiriman Log ke SIEM -->
+        <div class="px-4 sm:px-5 py-3 bg-navy-950/40 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 sm:gap-3 text-[11px] font-mono overflow-x-auto pb-1 sm:pb-0">
+            <span id="pipe-src" class="px-2.5 py-1 rounded-lg bg-navy-900 border border-sky-400/50 text-sky-300 font-bold whitespace-nowrap">Log Sistem (OS)</span>
+            <span class="text-slate-500">──▶</span>
+            <span id="pipe-agent" class="px-2.5 py-1 rounded-lg bg-navy-900 border border-slate-700 text-slate-300 whitespace-nowrap transition-all">Agent / Syslog</span>
+            <span class="text-slate-500">──▶</span>
+            <span id="pipe-siem" class="px-2.5 py-1 rounded-lg bg-navy-900 border border-emerald-500/40 text-emerald-300 font-bold whitespace-nowrap transition-all">SIEM Engine</span>
+          </div>
+          <span id="siem-forward-status" class="text-[11px] font-mono text-slate-400 whitespace-nowrap">
+            Siap mengirim log ke SIEM...
+          </span>
+        </div>
+
+        <!-- Konten Tab Sumber Log Aktif -->
+        <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Area Teks Log Terminal -->
+          <div class="lg:col-span-7 bg-navy-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
+            <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+              <span id="srclog-filename" class="text-[11px] font-mono font-bold text-sky-300">windows_security.evtx</span>
+              <span class="text-[10px] font-mono text-slate-500">Klik baris untuk analisis</span>
+            </div>
+            <div id="srclog-lines" class="p-3 font-mono text-[11px] space-y-1.5 overflow-x-auto">
+              <!-- Diisi otomatis oleh JavaScript -->
+            </div>
+          </div>
+
+          <!-- Panel Penjelasan & Temuan -->
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="bg-navy-950/80 border border-slate-800 rounded-xl p-4 space-y-2">
+              <div class="text-xs font-bold text-sky-300 uppercase tracking-wider" id="srclog-info-title">Log Sistem (OS)</div>
+              <p class="text-xs text-slate-300 leading-relaxed" id="srclog-info-desc">Mencatat aktivitas autentikasi, pembuatan proses, dan perubahan hak akses pada sistem operasi.</p>
+            </div>
+            <div id="srclog-finding-box" class="bg-amber-950/30 border border-amber-400/35 rounded-xl p-4 text-xs text-amber-100 leading-relaxed flex-1">
+              Klik salah satu baris log di samping atau tekan tombol <strong>Simulasikan Hunt Tab Ini</strong> untuk melihat temuan forensiknya.
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- END main-view-siem -->
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-4">
+    Media Pembelajaran Interaktif Keamanan Siber — Threat Hunting dan Analisis Log
+  </footer>
+
+  <script>
+    // Navigasi Tab Utama: Materi & Adegan vs SIEM & 5 Sumber Log
+    window.switchMainTab = function(tab) {
+      const vMateri = document.getElementById('main-view-materi');
+      const vSiem = document.getElementById('main-view-siem');
+      const bMateri = document.getElementById('main-tab-materi');
+      const bSiem = document.getElementById('main-tab-siem');
+
+      if (tab === 'siem') {
+        vMateri.classList.add('hidden');
+        vSiem.classList.remove('hidden');
+        bSiem.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow';
+        bMateri.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+      } else {
+        vSiem.classList.add('hidden');
+        vMateri.classList.remove('hidden');
+        bMateri.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all bg-sky-500 text-white shadow';
+        bSiem.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+      }
+    };
+
+    const cycleSteps = [
+      { num: 1, title: 'Rumuskan Hipotesis', sub: '(dugaan ancaman)', desc: 'Merumuskan dugaan ancaman (hipotesis) berdasarkan tren serangan, kasus phishing, atau intelijen ancaman terbaru.' },
+      { num: 2, title: 'Kumpulkan & Analisis Log', sub: '(berbagai sumber)', desc: 'Mengumpulkan data dari Log OS, Firewall, Email Security, EDR, dan Aplikasi untuk dicari polanya.' },
+      { num: 3, title: 'Cari Indikasi / IoC', sub: '(aktivitas mencurigakan)', desc: 'Memeriksa anomali seperti login dari IP asing (185.220.101.45), domain palsu, atau hash file berbahaya.' },
+      { num: 4, title: 'Validasi & Investigasi', sub: '(pastikan & dalami)', desc: 'Mengorelasikan temuan dengan konteks lain untuk memastikan apakah aktivitas benar-benar serangan atau normal.' },
+      { num: 5, title: 'Tindak Lanjut', sub: '(response / mitigasi)', desc: 'Memblokir IP/akun yang dikompromikan, reset kata sandi, dan memperbarui aturan deteksi agar tidak terulang.' }
+    ];
+
+    let activeStep = 0;
+    let cycleTimer = null;
+
+    function renderCycleSteps() {
+      const container = document.getElementById('cycle-steps');
+      container.innerHTML = cycleSteps.map((s, idx) => `
+        <button onclick="selectCycleStep(${idx})" id="cstep-${idx}" class="p-3 rounded-xl border border-slate-800 bg-navy-950/80 text-center transition-all duration-200 hover:border-sky-500/50 ${idx === activeStep ? 'step-active' : ''}">
+          <div class="w-8 h-8 mx-auto rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono font-bold text-xs flex items-center justify-center mb-2">
+            ${s.num}
+          </div>
+          <div class="text-[11px] font-bold text-white leading-tight">${s.title}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${s.sub}</div>
+        </button>
+      `).join('');
+
+      const detail = document.getElementById('cycle-detail');
+      detail.innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-xs font-bold shrink-0">TAHAP ${cycleSteps[activeStep].num}</span>
+        <span>${cycleSteps[activeStep].desc}</span>
+      `;
+    }
+
+    function selectCycleStep(idx) {
+      activeStep = idx;
+      renderCycleSteps();
+    }
+
+    function runCycleDemo() {
+      const btn = document.getElementById('btn-cycle-demo');
+      if (cycleTimer) {
+        clearInterval(cycleTimer);
+        cycleTimer = null;
+        btn.textContent = '▶ Putar Siklus';
+        return;
+      }
+      btn.textContent = '⏸ Jeda Siklus';
+      cycleTimer = setInterval(() => {
+        activeStep = (activeStep + 1) % cycleSteps.length;
+        renderCycleSteps();
+      }, 2400);
+    }
+
+    const logNotes = {
+      eventid: '<strong>Event ID 4624:</strong> Kode log Windows Security yang mencatat bahwa suatu akun berhasil melakukan proses <em>logon</em>.',
+      account: '<strong>Account (budi):</strong> Akun pengguna perusahaan yang digunakan untuk masuk ke dalam sistem.',
+      logontype: '<strong>LogonType 3 (Network):</strong> Menunjukkan login dilakukan melalui jaringan (bukan duduk langsung di depan komputer).',
+      sourceip: '<strong>Source IP (185.220.101.45):</strong> Alamat IP eksternal/asing yang sama dengan server hosting situs phishing.',
+      logontime: '<strong>LogonTime:</strong> Waktu kejadian login. Harus dibandingkan dengan kebiasaan jam kerja normal pengguna.'
+    };
+
+    function selectLogField(key) {
+      document.querySelectorAll('#log-lines button').forEach(b => b.classList.remove('log-line-active'));
+      const btn = document.getElementById(`log-${key}`);
+      if (btn) btn.classList.add('log-line-active');
+      const note = document.getElementById('log-field-note');
+      if (note && logNotes[key]) note.innerHTML = logNotes[key];
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderCycleSteps();
+      selectLogField('eventid');
+    });
+
+    // ==========================================
+    // LOGIKA LIVE THREAT HUNTING LAB
+    // ==========================================
+    // LOGIKA LIVE THREAT HUNTING LAB (MODE FILM)
+    // ==========================================
+    let cinemaTimer = null;
+
+    function setSubtitle(text) {
+      const el = document.getElementById('cinema-subtitle');
+      if (el) el.innerHTML = text;
+    }
+
+    function playCinemaMode() {
+      if (cinemaTimer) return;
+      resetHuntLab();
+      const btn = document.getElementById('btn-cinema-play');
+      btn.textContent = '🎬 Adegan Berjalan...';
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      setSubtitle('"08:45 WIB. Sebuah email misterius menyamar sebagai tim IT... menargetkan akun Budi."');
+      document.getElementById('cinema-packet').style.display = 'block';
+
+      cinemaTimer = setTimeout(() => {
+        runHuntStep(1);
+        setTimeout(() => {
+          runHuntStep(2);
+          setTimeout(() => {
+            runHuntStep(3);
+            btn.textContent = '▶ Putar Ulang Adegan';
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+            cinemaTimer = null;
+          }, 2600);
+        }, 2500);
+      }, 1000);
+    }
+
+    function addLabLog(tag, msg, color = 'text-slate-300') {
+      const term = document.getElementById('lab-terminal');
+      if (!term) return;
+      const line = document.createElement('div');
+      line.className = color;
+      line.innerHTML = `<span class="text-slate-500">[${new Date().toTimeString().slice(0,8)}]</span> <strong>[${tag}]</strong> ${msg}`;
+      term.appendChild(line);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function runHuntStep(step) {
+      const badge = document.getElementById('lab-status-badge');
+      const section = document.getElementById('hunt-lab-section');
+      const b2 = document.getElementById('btn-hunt-2');
+      const b3 = document.getElementById('btn-hunt-3');
+
+      if (step === 1) {
+        selectCycleStep(1);
+        document.getElementById('lab-link-1').style.opacity = '1';
+        document.getElementById('lab-node-log').classList.add('threat-glow');
+        document.getElementById('cinema-packet').style.display = 'block';
+        setSubtitle('"Layar SOC berkedip! Kueri SIEM menemukan login mencurigakan Event ID 4624 dari luar jam kerja!"');
+        addLabLog('QUERY', 'Menjalankan: EventID=4624 AND Account=budi ...', 'text-sky-300');
+        setTimeout(() => {
+          addLabLog('MATCH', 'Ditemukan log mencurigakan: LogonType=3 (Network), SourceIP=185.220.101.45', 'text-amber-300');
+          addLabLog('STATUS', 'Anomali ditemukan! Lanjutkan ke Langkah 2 untuk korelasi.', 'text-emerald-300');
+          b2.disabled = false;
+          b2.classList.remove('opacity-50', 'border-slate-700', 'bg-navy-950/60');
+          b2.classList.add('border-amber-400/50', 'bg-amber-500/15', 'hover:bg-amber-500/25');
+          badge.textContent = 'ANOMALI DITEMUKAN';
+          badge.className = 'px-2 py-0.5 rounded bg-red-500/20 border border-red-400/40 text-red-300 font-mono text-[10px] font-bold animate-pulse';
+        }, 550);
+      } else if (step === 2) {
+        selectCycleStep(3);
+        document.getElementById('lab-link-2').style.opacity = '1';
+        document.getElementById('lab-link-3').style.opacity = '1';
+        document.getElementById('lab-node-ip').classList.add('threat-glow');
+        if (section) section.classList.add('cinema-red-alert');
+        setSubtitle('"🚨 ALARM MERAH! Email phishing (T1566) dan IP asing (185.220.101.45) terhubung. Penyerang sudah di dalam!"');
+        addLabLog('KORELASI', 'Mengecek log Email Security &amp; Firewall...', 'text-sky-300');
+        setTimeout(() => {
+          addLabLog('BUKTI', '08:45 WIB: Email phishing diterima (T1566) → 09:24 WIB: Login dari IP asing (T1078).', 'text-rose-300');
+          addLabLog('KESIMPULAN', 'Tervalidasi: Akun budi dikompromikan! Segera lakukan Langkah 3.', 'text-rose-400 font-bold');
+          b3.disabled = false;
+          b3.classList.remove('opacity-50', 'border-slate-700', 'bg-navy-950/60');
+          b3.classList.add('border-rose-400/50', 'bg-rose-500/15', 'hover:bg-rose-500/25');
+        }, 600);
+      } else if (step === 3) {
+        selectCycleStep(4);
+        if (section) section.classList.remove('cinema-red-alert');
+        document.getElementById('cinema-packet').style.display = 'none';
+        document.getElementById('lab-node-log').classList.remove('threat-glow');
+        document.getElementById('lab-node-ip').classList.remove('threat-glow');
+        document.getElementById('lab-link-3').style.opacity = '0.15';
+        const shield = document.getElementById('lab-block-shield');
+        if (shield) shield.style.display = 'block';
+        document.getElementById('lab-srv-status').textContent = 'AMAN ✓';
+        setSubtitle('"DETIK TERAKHIR! Firewall memblokir IP penyerang &amp; akses akun Budi dicabut. Server internal selamat!"');
+        addLabLog('FIREWALL', 'DENY TCP 185.220.101.45 → SRV-FILE-01 (Paket &amp; aktivitas diblokir!)', 'text-amber-300');
+        addLabLog('AKSI', 'Memblokir 185.220.101.45 di Firewall &amp; mencabut sesi aktif akun budi...', 'text-emerald-300');
+        addLabLog('SELESAI', 'Mitigasi berhasil! Ancaman telah dihentikan.', 'text-emerald-400 font-bold');
+        badge.textContent = 'TERTANGANI ✓';
+        badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] font-bold';
+      }
+    }
+
+    function resetHuntLab() {
+      if (cinemaTimer) { clearTimeout(cinemaTimer); cinemaTimer = null; }
+      const section = document.getElementById('hunt-lab-section');
+      if (section) section.classList.remove('cinema-red-alert');
+      const pkt = document.getElementById('cinema-packet');
+      if (pkt) pkt.style.display = 'none';
+      const shield = document.getElementById('lab-block-shield');
+      if (shield) shield.style.display = 'none';
+      const playBtn = document.getElementById('btn-cinema-play');
+      if (playBtn) { playBtn.textContent = '▶ Putar Adegan'; playBtn.disabled = false; playBtn.classList.remove('opacity-70'); }
+      setSubtitle('"08:45 WIB. Ruang SOC tenang... hingga satu email phishing menyusup ke kotak masuk staf bernama Budi."');
+      ['lab-link-1', 'lab-link-2', 'lab-link-3'].forEach(id => {
+        document.getElementById(id).style.opacity = '0.25';
+      });
+      ['lab-node-log', 'lab-node-ip'].forEach(id => {
+        document.getElementById(id).classList.remove('threat-glow');
+      });
+      document.getElementById('lab-srv-status').textContent = 'Dipantau';
+      const b2 = document.getElementById('btn-hunt-2');
+      const b3 = document.getElementById('btn-hunt-3');
+      b2.disabled = true; b2.className = 'w-full text-left p-3 rounded-xl border border-slate-700 bg-navy-950/60 opacity-50 transition-all flex items-center justify-between gap-2';
+      b3.disabled = true; b3.className = 'w-full text-left p-3 rounded-xl border border-slate-700 bg-navy-950/60 opacity-50 transition-all flex items-center justify-between gap-2';
+      const badge = document.getElementById('lab-status-badge');
+      badge.textContent = 'SIAP BERBURU';
+      badge.className = 'px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-mono text-[10px] font-bold';
+      document.getElementById('lab-terminal').innerHTML = `
+        <div class="text-slate-500">[SISTEM] Lab direset. Laporan email phishing diterima pukul 08:45 WIB.</div>
+        <div class="text-sky-300">[HIPOTESIS] Cari login tidak wajar menggunakan akun korban <strong>budi</strong>.</div>
+        <div class="text-amber-300">[ARAHAN] Klik <strong>▶ Putar Adegan</strong> atau <strong>Langkah 1</strong> untuk memulai.</div>
+      `;
+      selectCycleStep(0);
+    }
+
+    // ==========================================
+    // DATA & LOGIKA SIEM LOG EXPLORER NYATA
+    // ==========================================
+    const realisticLogs = [
+      { time: '08:12:04', src: 'WIN-SEC', event: '4624 (Logon)', actor: 'ani.s / PC-FIN-02', detail: 'LogonType=2 (Interactive), SrcIP=10.10.1.24', level: 'normal' },
+      { time: '08:25:19', src: 'DNS', event: 'Query A', actor: 'budi / PC-STAFF-07', detail: 'portal.perusahaan.co.id -> 10.10.0.10', level: 'normal' },
+      { time: '08:45:02', src: 'EMAIL-GW', event: 'Inbound Mail', actor: 'budi / MAIL-01', detail: 'From: it-support@login-it-perusahaan[.]com | SPF=FAIL', level: 'anom' },
+      { time: '08:48:33', src: 'PROXY', event: 'HTTP GET', actor: 'budi / PC-STAFF-07', detail: 'https://login-it-perusahaan[.]com/secure/login (200 OK)', level: 'anom' },
+      { time: '09:02:11', src: 'WIN-SEC', event: '4624 (Logon)', actor: 'admin / SRV-APP-01', detail: 'LogonType=3 (Network), SrcIP=10.10.0.5', level: 'normal' },
+      { time: '09:24:10', src: 'WIN-SEC', event: '4624 (Logon)', actor: 'budi / SRV-FILE-01', detail: 'LogonType=3 (Network), SrcIP=185.220.101.45', level: 'anom' },
+      { time: '09:26:45', src: 'EDR', event: 'File Read', actor: 'budi / SRV-FILE-01', detail: 'Akses massal: \\\\SRV-FILE-01\\Data_Gaji_2026.xlsx', level: 'anom' },
+      { time: '09:30:18', src: 'FIREWALL', event: 'TLS Upload', actor: 'budi / SRV-FILE-01', detail: 'Outbound 420MB -> 185.220.101.45:443 (Encrypted)', level: 'anom' }
+    ];
+
+    let showAnomalyOnly = false;
+
+    function toggleAnomalyOnly() {
+      showAnomalyOnly = !showAnomalyOnly;
+      const btn = document.getElementById('btn-only-anom');
+      if (btn) {
+        btn.className = showAnomalyOnly
+          ? 'px-3 py-1.5 rounded-lg bg-rose-600 text-white border border-rose-400 text-xs font-bold shadow transition-all'
+          : 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 border border-slate-700 text-slate-200 text-xs font-semibold transition-all';
+        btn.textContent = showAnomalyOnly ? '✓ Hanya Anomali' : 'Hanya Anomali';
+      }
+      filterSiemLogs();
+    }
+
+    function filterSiemLogs() {
+      const q = (document.getElementById('siem-search')?.value || '').toLowerCase();
+      const tbody = document.getElementById('siem-table-body');
+      const info = document.getElementById('siem-count-info');
+      if (!tbody) return;
+
+      const filtered = realisticLogs.filter(l => {
+        if (showAnomalyOnly && l.level !== 'anom') return false;
+        if (!q) return true;
+        return `${l.time} ${l.src} ${l.event} ${l.actor} ${l.detail}`.toLowerCase().includes(q);
+      });
+
+      tbody.innerHTML = filtered.map(l => {
+        const isAnom = l.level === 'anom';
+        return `
+          <tr class="${isAnom ? 'bg-rose-950/20 hover:bg-rose-950/40' : 'hover:bg-navy-800/60'} transition-colors">
+            <td class="py-2.5 px-4 text-slate-400 whitespace-nowrap">${l.time}</td>
+            <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold">${l.src}</span></td>
+            <td class="py-2.5 px-4 font-bold ${isAnom ? 'text-amber-300' : 'text-slate-200'} whitespace-nowrap">${l.event}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap">${l.actor}</td>
+            <td class="py-2.5 px-4 ${isAnom ? 'text-rose-200' : 'text-slate-400'}">${l.detail}</td>
+            <td class="py-2.5 px-4 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isAnom ? 'bg-rose-500/20 border border-rose-400/40 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">
+                ${isAnom ? 'ANOMALI' : 'NORMAL'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-500">Tidak ada log yang cocok dengan pencarian "${q}".</td></tr>`;
+
+      if (info) info.textContent = `Menampilkan ${filtered.length} dari ${realisticLogs.length} baris log`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      filterSiemLogs();
+      renderSourceLogTabs();
+    });
+
+    // ==========================================
+    // SIMULASI 5 SUMBER LOG DALAM TAB TERPISAH
+    // ==========================================
+    const sourceLogData = [
+      {
+        id: 'os',
+        label: 'Log Sistem (OS)',
+        file: 'windows_security.evtx',
+        desc: 'Mencatat autentikasi (login/logout), pembuatan proses, dan perubahan hak akses pada sistem operasi.',
+        lines: [
+          { text: '08:12:04 EventID=4624 Account=ani.s LogonType=2 SrcIP=10.10.1.24 [OK]', anom: false, note: 'Aktivitas normal: ani.s login langsung di PC kantor (LogonType 2).' },
+          { text: '09:24:10 EventID=4624 Account=budi LogonType=3 SrcIP=185.220.101.45 [SUSPICIOUS]', anom: true, note: 'ANOMALI: Login jaringan (LogonType 3) akun budi berasal dari IP asing 185.220.101.45!' },
+          { text: '09:25:01 EventID=4672 Account=budi Privileges=SeDebugPrivilege [WARNING]', anom: true, note: 'ANOMALI: Peningkatan hak akses (privilege) tidak biasa setelah login dari IP asing.' }
+        ]
+      },
+      {
+        id: 'fw',
+        label: 'Log Firewall & Network',
+        file: 'firewall_traffic.log',
+        desc: 'Mencatat koneksi masuk/keluar, alamat IP sumber/tujuan, port, protokol, dan volume transfer data.',
+        lines: [
+          { text: '08:25:19 ALLOW TCP 10.10.2.15 -> 10.10.0.10:443 bytes=1420', anom: false, note: 'Trafik internal normal ke portal resmi perusahaan.' },
+          { text: '09:24:09 ALLOW TCP 185.220.101.45:51234 -> 10.10.0.20:445', anom: true, note: 'ANOMALI: Koneksi SMB (port 445) langsung dari IP eksternal mencurigakan.' },
+          { text: '09:30:18 ALLOW TLS 10.10.0.20 -> 185.220.101.45:443 bytes=440MB', anom: true, note: 'ANOMALI: Dugaan eksfiltrasi data terenkripsi (upload 440MB) ke IP penyerang!' }
+        ]
+      },
+      {
+        id: 'email',
+        label: 'Log Email (Email Security)',
+        file: 'email_gateway.log',
+        desc: 'Mencatat pengirim, penerima, subjek, status SPF/DKIM/DMARC, tautan, serta lampiran email.',
+        lines: [
+          { text: '08:05:11 FROM=hr@perusahaan.co.id TO=all SPF=PASS DKIM=PASS', anom: false, note: 'Email internal resmi yang tervalidasi (SPF & DKIM PASS).' },
+          { text: '08:45:02 FROM=it-support@login-it-perusahaan[.]com TO=budi SPF=FAIL', anom: true, note: 'ANOMALI: Spoofing domain palsu dengan hasil autentikasi SPF=FAIL.' },
+          { text: '08:45:03 SUBJECT="[PENTING] Reset Kata Sandi" ATT=invoice.exe [DELIVERED]', anom: true, note: 'ANOMALI: Email phishing berisi lampiran .exe berhasil masuk ke kotak masuk budi.' }
+        ]
+      },
+      {
+        id: 'edr',
+        label: 'Log EDR (Endpoint)',
+        file: 'edr_endpoint_pc07.json',
+        desc: 'Mencatat eksekusi aplikasi, akses file sensitif, modifikasi registry, dan perilaku proses di perangkat pengguna.',
+        lines: [
+          { text: '08:30:00 host=PC-07 proc=chrome.exe parent=explorer.exe status=clean', anom: false, note: 'Eksekusi browser normal oleh pengguna.' },
+          { text: '08:49:12 host=PC-07 proc=invoice.exe parent=outlook.exe [ALERT]', anom: true, note: 'ANOMALI: File .exe dijalankan langsung dari lampiran email Outlook.' },
+          { text: '09:26:45 host=SRV-FILE-01 action=FILE_READ file=Data_Gaji_2026.xlsx', anom: true, note: 'ANOMALI: Pembacaan massal file sensitif perusahaan oleh akun budi.' }
+        ]
+      },
+      {
+        id: 'app',
+        label: 'Log Aplikasi (Server / Web)',
+        file: 'web_access.log',
+        desc: 'Mencatat permintaan HTTP/HTTPS, endpoint URL yang diakses, kode status, serta user-agent.',
+        lines: [
+          { text: '08:20:05 GET /portal/dashboard 200 user=ani.s ip=10.10.1.24', anom: false, note: 'Akses dashboard internal normal selama jam kerja.' },
+          { text: '08:48:33 POST /secure/login 200 host=login-it-perusahaan[.]com', anom: true, note: 'ANOMALI: Pengguna mengirimkan kredensial ke halaman login palsu.' },
+          { text: '09:27:10 GET /api/export/all-users 200 user=budi ip=185.220.101.45', anom: true, note: 'ANOMALI: Ekspor data seluruh pengguna dari IP asing menggunakan sesi budi!' }
+        ]
+      }
+    ];
+
+    let activeSourceTab = 'os';
+
+    function renderSourceLogTabs() {
+      const tabsEl = document.getElementById('source-log-tabs');
+      if (!tabsEl) return;
+      tabsEl.innerHTML = sourceLogData.map(t => {
+        const isActive = t.id === activeSourceTab;
+        return `
+          <button onclick="selectSourceTab('${t.id}')" class="px-3.5 py-2 rounded-lg text-xs font-bold border transition-all whitespace-nowrap ${
+            isActive
+              ? 'bg-sky-500 text-white border-sky-400 shadow'
+              : 'bg-navy-900 text-slate-300 border-slate-700 hover:border-sky-500/50 hover:text-white'
+          }">
+            ${t.label}
+          </button>
+        `;
+      }).join('');
+      renderSourceLogContent();
+    }
+
+    function selectSourceTab(id) {
+      activeSourceTab = id;
+      renderSourceLogTabs();
+    }
+
+    function renderSourceLogContent() {
+      const tab = sourceLogData.find(t => t.id === activeSourceTab);
+      if (!tab) return;
+      document.getElementById('srclog-filename').textContent = tab.file;
+      document.getElementById('srclog-info-title').textContent = tab.label;
+      document.getElementById('srclog-info-desc').textContent = tab.desc;
+      const pipeSrc = document.getElementById('pipe-src');
+      if (pipeSrc) pipeSrc.textContent = tab.label;
+      document.getElementById('srclog-lines').innerHTML = tab.lines.map((l, idx) => `
+        <button onclick="showSourceLogNote(${idx})" class="w-full text-left px-3 py-2 rounded-lg border transition-all block ${
+          l.anom
+            ? 'bg-rose-950/25 border-rose-500/30 text-rose-200 hover:bg-rose-950/50'
+            : 'bg-navy-900/70 border-slate-800 text-slate-300 hover:bg-slate-800/80'
+        }">
+          ${l.text}
+        </button>
+      `).join('');
+      document.getElementById('srclog-finding-box').innerHTML = `
+        Klik salah satu baris log pada <strong>${tab.file}</strong> atau tekan tombol <strong>Simulasikan Hunt Tab Ini</strong> untuk melihat analisisnya.
+      `;
+    }
+
+    function showSourceLogNote(idx) {
+      const tab = sourceLogData.find(t => t.id === activeSourceTab);
+      if (!tab || !tab.lines[idx]) return;
+      const line = tab.lines[idx];
+      const box = document.getElementById('srclog-finding-box');
+      box.className = line.anom
+        ? 'bg-rose-950/40 border border-rose-400/50 rounded-xl p-4 text-xs text-rose-100 leading-relaxed flex-1'
+        : 'bg-emerald-950/30 border border-emerald-400/40 rounded-xl p-4 text-xs text-emerald-100 leading-relaxed flex-1';
+      box.innerHTML = `<strong>${line.anom ? '⚠️ Temuan Anomali:' : '✅ Aktivitas Normal:'}</strong><br>${line.note}`;
+    }
+
+    function simulateCurrentLogTab() {
+      const tab = sourceLogData.find(t => t.id === activeSourceTab);
+      if (!tab) return;
+      const firstAnomIdx = tab.lines.findIndex(l => l.anom);
+      if (firstAnomIdx >= 0) {
+        showSourceLogNote(firstAnomIdx);
+      }
+    }
+
+    // Simulasi pengiriman log dari Tab Sumber Log ke SIEM Log Explorer
+    const sourceCodeMap = {
+      os: 'WIN-SEC',
+      fw: 'FIREWALL',
+      email: 'EMAIL-GW',
+      edr: 'EDR',
+      app: 'WEB-APP'
+    };
+
+    function sendCurrentTabToSiem() {
+      const tab = sourceLogData.find(t => t.id === activeSourceTab);
+      if (!tab) return;
+
+      const btn = document.getElementById('btn-send-siem');
+      const status = document.getElementById('siem-forward-status');
+      const agent = document.getElementById('pipe-agent');
+      const siem = document.getElementById('pipe-siem');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim...';
+        btn.classList.add('opacity-70');
+      }
+      if (agent) agent.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-bold whitespace-nowrap transition-all';
+      if (status) {
+        status.className = 'text-[11px] font-mono text-amber-300 whitespace-nowrap';
+        status.textContent = `Mengirim ${tab.lines.length} event dari ${tab.file} ke Agent/Syslog...`;
+      }
+
+      setTimeout(() => {
+        if (siem) siem.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold whitespace-nowrap transition-all shadow';
+        const srcCode = sourceCodeMap[tab.id] || 'SIEM';
+        const nowStr = new Date().toTimeString().slice(0, 8);
+
+        tab.lines.forEach((l, i) => {
+          realisticLogs.unshift({
+            time: nowStr,
+            src: `${srcCode}*`,
+            event: l.anom ? 'FORWARDED ALERT' : 'FORWARDED EVENT',
+            actor: 'collector / agent-01',
+            detail: l.text.slice(0, 82),
+            level: l.anom ? 'anom' : 'normal'
+          });
+        });
+
+        filterSiemLogs();
+
+        if (status) {
+          status.className = 'text-[11px] font-mono text-emerald-300 font-bold whitespace-nowrap';
+          status.textContent = `✓ ${tab.lines.length} log berhasil masuk ke SIEM Log Explorer!`;
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📤 Kirim Log ke SIEM';
+          btn.classList.remove('opacity-70');
+        }
+        setTimeout(() => {
+          if (agent) agent.className = 'px-2.5 py-1 rounded-lg bg-navy-900 border border-slate-700 text-slate-300 whitespace-nowrap transition-all';
+        }, 1200);
+      }, 850);
+    }
+  </script>
+</body>
+</html>

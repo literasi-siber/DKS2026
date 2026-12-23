@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indicators of Compromise (IoC) — Identifikasi Indikator Serangan</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#040a18',
+              900: '#0a1428',
+              800: '#10203d',
+              700: '#1a3158',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060d1f;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 10% 15%, rgba(14, 165, 233, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(37, 99, 235, 0.1) 0%, transparent 42%);
+    }
+
+    .grid-bg {
+      background-size: 26px 26px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    }
+
+    /* Animasi Garis Aliran Data */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .animate-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    /* Animasi Pemindaian Scanner IoC */
+    @keyframes scanLine {
+      0% { transform: translateY(0px); opacity: 0.2; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(96px); opacity: 0.2; }
+    }
+    .anim-scan-line {
+      animation: scanLine 2.4s ease-in-out infinite alternate;
+    }
+
+    /* Animasi Paket Bukti IoC Bergerak ke Scanner */
+    @keyframes artifactMove {
+      0% { transform: translateX(0px); opacity: 0; }
+      15% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateX(155px); opacity: 0; }
+    }
+    .anim-art-1 { animation: artifactMove 3.2s linear infinite; }
+    .anim-art-2 { animation: artifactMove 3.2s linear infinite; animation-delay: 1.1s; }
+    .anim-art-3 { animation: artifactMove 3.2s linear infinite; animation-delay: 2.2s; }
+
+    /* Animasi Pulse Node Alert */
+    @keyframes pingSoft {
+      0% { transform: scale(0.8); opacity: 0.8; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .anim-ping {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pingSoft 2s ease-out infinite;
+    }
+
+    .row-highlight {
+      background-color: rgba(14, 165, 233, 0.14) !important;
+      border-left: 3px solid #38bdf8;
+    }
+
+    /* Toast notifikasi salin */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-navy-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-400/30 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Indicators of Compromise <span class="text-sky-400">(IoC)</span> — Identifikasi Indikator Serangan
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Visualisasi interaktif bukti &amp; jejak teknis serangan phishing untuk pembelajaran keamanan siber
+          </p>
+        </div>
+      </div>
+      <span class="self-start sm:self-auto px-3 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 font-mono text-xs font-bold">
+        ● FORENSIK &amp; DETEKSI
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Definisi IoC + Animasi Pemindaian Bukti -->
+    <section class="bg-navy-900/95 border border-sky-500/35 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="grid grid-cols-1 lg:grid-cols-12 items-center">
+        <!-- Teks Definisi -->
+        <div class="lg:col-span-6 p-5 sm:p-6 space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            Konsep Dasar
+          </div>
+          <p class="text-base sm:text-lg text-slate-100 leading-relaxed">
+            <strong class="text-sky-300">Indicators of Compromise (IoC)</strong> adalah bukti atau jejak teknis yang menunjukkan adanya aktivitas serangan atau kompromi pada suatu sistem.
+          </p>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Klik salah satu jenis IoC di bawah ini untuk menyorot contoh nyata pada kasus <em>Phishing</em> di tabel sebelah kanan.
+          </p>
+        </div>
+
+        <!-- Animasi SVG IoC Scanner -->
+        <div class="lg:col-span-6 grid-bg border-t lg:border-t-0 lg:border-l border-slate-800 p-3">
+          <svg viewBox="0 0 500 155" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Label Zona -->
+            <text x="16" y="20" fill="#93c5fd" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">JEJAK TEKNIS (ARTEFAK)</text>
+            <text x="218" y="20" fill="#7dd3fc" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">MESIN ANALISIS IoC</text>
+            <text x="392" y="20" fill="#fca5a5" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">STATUS</text>
+
+            <!-- Jalur Pipa -->
+            <line x1="60" y1="80" x2="215" y2="80" stroke="#38bdf8" stroke-width="2" class="animate-dash" opacity="0.6"/>
+            <line x1="335" y1="80" x2="395" y2="80" stroke="#f87171" stroke-width="2" class="animate-dash" opacity="0.8"/>
+
+            <!-- Paket Artefak Bergerak -->
+            <g transform="translate(22, 46)">
+              <g class="anim-art-1">
+                <rect x="0" y="0" width="44" height="18" rx="4" fill="#0284c7" stroke="#bae6fd" stroke-width="1"/>
+                <text x="22" y="12" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">IP</text>
+              </g>
+            </g>
+            <g transform="translate(22, 71)">
+              <g class="anim-art-2">
+                <rect x="0" y="0" width="44" height="18" rx="4" fill="#f59e0b" stroke="#fef3c7" stroke-width="1"/>
+                <text x="22" y="12" text-anchor="middle" fill="#0f172a" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">URL</text>
+              </g>
+            </g>
+            <g transform="translate(22, 96)">
+              <g class="anim-art-3">
+                <rect x="0" y="0" width="44" height="18" rx="4" fill="#ef4444" stroke="#fecaca" stroke-width="1"/>
+                <text x="22" y="12" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">HASH</text>
+              </g>
+            </g>
+
+            <!-- Kotak Mesin Scanner IoC -->
+            <rect x="215" y="34" width="120" height="98" rx="12" fill="#0c1f3d" stroke="#38bdf8" stroke-width="2"/>
+            <text x="275" y="54" text-anchor="middle" fill="#e0f2fe" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">SIEM / EDR</text>
+            <text x="275" y="72" text-anchor="middle" fill="#7dd3fc" font-size="8" font-family="JetBrains Mono, monospace">185.220.101.45</text>
+            <text x="275" y="88" text-anchor="middle" fill="#fde68a" font-size="7.5" font-family="JetBrains Mono, monospace">login-it-*.com</text>
+            <text x="275" y="104" text-anchor="middle" fill="#fca5a5" font-size="7.5" font-family="JetBrains Mono, monospace">SHA-256: 3f7868..</text>
+            <!-- Garis Scan Laser -->
+            <line x1="220" y1="36" x2="330" y2="36" stroke="#38bdf8" stroke-width="2.5" class="anim-scan-line"/>
+
+            <!-- Node Indikasi Kompromi -->
+            <g transform="translate(428, 80)">
+              <circle cx="0" cy="0" r="24" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+              <circle cx="0" cy="0" r="24" fill="none" stroke="#ef4444" class="anim-ping"/>
+              <path d="M0 -10 L10 9 L-10 9 Z" fill="#facc15"/>
+              <text x="0" y="6" text-anchor="middle" fill="#000" font-size="10" font-weight="900">!</text>
+              <text x="0" y="38" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-weight="700">TERDETEKSI</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- PANEL INTERAKTIF: SIMULASI TIM SOC           -->
+    <!-- ============================================ -->
+    <section class="bg-navy-900/95 border-2 border-emerald-500/40 rounded-2xl overflow-hidden shadow-2xl">
+      <!-- Header Konsol SOC -->
+      <div class="px-5 py-3.5 bg-navy-950 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              Simulasi Meja Kerja Tim SOC
+              <span class="px-2 py-0.5 rounded bg-red-500/20 border border-red-400/40 text-red-300 font-mono text-[10px] font-bold animate-pulse" id="soc-incident-badge">INSIDEN AKTIF</span>
+            </h2>
+            <p class="text-[11px] sm:text-xs text-slate-400">Bertindaklah sebagai analis SOC: investigasi, blokir, dan hunting setiap IoC di bawah ini.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <div class="text-[10px] font-mono text-slate-400 uppercase">Progres Mitigasi</div>
+            <div class="text-sm font-extrabold font-mono text-emerald-400" id="soc-progress-text">0 / 5 IoC Ditangani</div>
+          </div>
+          <button onclick="resetSOC()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition-all">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Progres Respons SOC -->
+      <div class="w-full h-1.5 bg-slate-800">
+        <div id="soc-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 w-0 transition-all duration-500"></div>
+      </div>
+
+      <!-- Bar Tab Fokus per Jenis IoC -->
+      <div class="px-4 sm:px-5 pt-3.5 pb-1 bg-navy-950/60 border-b border-slate-800/80 overflow-x-auto">
+        <div id="soc-tabs" class="flex items-center gap-2 min-w-max pb-2">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- Ilustrasi Peta Alur & Artefak Forensik Interaktif -->
+      <div class="px-4 sm:px-5 py-4 bg-navy-950/40 border-b border-slate-800/80">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="text-xs font-bold text-slate-200 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Peta Alur &amp; Bukti Forensik Digital (Klik tab di atas untuk fokus)
+          </div>
+          <span id="soc-map-label" class="text-[10px] font-mono text-sky-300 bg-sky-500/10 border border-sky-400/30 px-2 py-0.5 rounded">MENAMPILKAN SEMUA ARTEFAK</span>
+        </div>
+        <div class="grid-bg rounded-xl border border-slate-800 overflow-x-auto">
+          <svg id="soc-forensic-svg" viewBox="0 0 880 180" class="w-full h-auto min-w-[680px] block select-none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Garis Koneksi Dasar -->
+            <g stroke="#334155" stroke-width="2" stroke-dasharray="5 5" fill="none">
+              <path d="M 105 90 L 215 90"/>
+              <path d="M 285 90 L 395 90"/>
+              <path d="M 465 90 L 575 90"/>
+              <path d="M 645 90 L 755 90"/>
+              <!-- Host ke File -->
+              <path d="M 430 120 L 430 148"/>
+            </g>
+
+            <!-- Jalur Animasi Aktif -->
+            <path id="link-email" d="M 105 90 L 215 90" stroke="#f59e0b" stroke-width="3" class="animate-dash" opacity="0.3"/>
+            <path id="link-host" d="M 285 90 L 395 90" stroke="#38bdf8" stroke-width="3" class="animate-dash" opacity="0.3"/>
+            <path id="link-domain" d="M 465 90 L 575 90" stroke="#60a5fa" stroke-width="3" class="animate-dash" opacity="0.3"/>
+            <path id="link-ip" d="M 645 90 L 755 90" stroke="#ef4444" stroke-width="3" class="animate-dash" opacity="0.3"/>
+
+            <!-- Node 1: Penyerang -->
+            <g id="fnode-attacker" transform="translate(70, 90)" class="transition-opacity duration-300">
+              <circle cx="0" cy="0" r="28" fill="#2a121b" stroke="#ef4444" stroke-width="2"/>
+              <path d="M-9 8 C-9 0, 9 0, 9 8 L11 12 L-11 12 Z" fill="#f87171"/>
+              <circle cx="0" cy="-5" r="6" fill="#fca5a5"/>
+              <text x="0" y="42" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="700">PENYERANG</text>
+              <text x="0" y="54" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="JetBrains Mono, monospace">External Threat</text>
+            </g>
+
+            <!-- Node 2: Email Gateway -->
+            <g id="fnode-email" transform="translate(250, 90)" class="transition-opacity duration-300 cursor-pointer" onclick="setSOCTab('email')">
+              <rect x="-34" y="-26" width="68" height="52" rx="10" fill="#1c1917" stroke="#f59e0b" stroke-width="2"/>
+              <path d="M-16 -10 L16 -10 L16 10 L-16 10 Z" fill="none" stroke="#fbbf24" stroke-width="2"/>
+              <path d="M-16 -10 L0 2 L16 -10" fill="none" stroke="#fbbf24" stroke-width="2"/>
+              <text x="0" y="40" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="700">EMAIL GATEWAY</text>
+              <text x="0" y="52" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-family="JetBrains Mono, monospace">it-support@login-*</text>
+            </g>
+
+            <!-- Node 3: Host Korban + File -->
+            <g id="fnode-host" transform="translate(430, 82)" class="transition-opacity duration-300 cursor-pointer" onclick="setSOCTab('hash')">
+              <rect x="-36" y="-26" width="72" height="50" rx="10" fill="#0f2942" stroke="#38bdf8" stroke-width="2"/>
+              <!-- Ikon Laptop/Host -->
+              <rect x="-18" y="-14" width="36" height="22" rx="3" fill="#0284c7" fill-opacity="0.3" stroke="#bae6fd" stroke-width="1.8"/>
+              <line x1="-22" y1="12" x2="22" y2="12" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="0" y="-1" text-anchor="middle" fill="#e0f2fe" font-size="6.5" font-weight="800" font-family="JetBrains Mono, monospace">PC-07</text>
+              <text x="0" y="38" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700">HOST KORBAN</text>
+            </g>
+
+            <!-- Node 3b: File Lampiran (.EXE / Hash) -->
+            <g id="fnode-hash" transform="translate(430, 152)" class="transition-opacity duration-300 cursor-pointer" onclick="setSOCTab('hash')">
+              <rect x="-58" y="-14" width="116" height="24" rx="6" fill="#450a0a" stroke="#f87171" stroke-width="1.5"/>
+              <text x="0" y="2" text-anchor="middle" fill="#fecaca" font-size="8" font-weight="800" font-family="JetBrains Mono, monospace">📄 invoice.exe (SHA-256)</text>
+            </g>
+
+            <!-- Node 4: DNS / Web Proxy (Domain & URL) -->
+            <g id="fnode-domain" transform="translate(610, 90)" class="transition-opacity duration-300 cursor-pointer" onclick="setSOCTab('domain')">
+              <rect x="-36" y="-26" width="72" height="52" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="2"/>
+              <circle cx="0" cy="-4" r="11" fill="none" stroke="#93c5fd" stroke-width="1.8"/>
+              <ellipse cx="0" cy="-4" rx="5" ry="11" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
+              <line x1="-11" y1="-4" x2="11" y2="-4" stroke="#93c5fd" stroke-width="1.5"/>
+              <text x="0" y="16" text-anchor="middle" fill="#bfdbfe" font-size="6.5" font-weight="700" font-family="JetBrains Mono, monospace">DNS/URL</text>
+              <text x="0" y="40" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-weight="700">PROXY / DNS</text>
+              <text x="0" y="52" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-family="JetBrains Mono, monospace">login-it-perusahaan</text>
+            </g>
+
+            <!-- Node 5: Firewall / IP Berbahaya -->
+            <g id="fnode-ip" transform="translate(790, 90)" class="transition-opacity duration-300 cursor-pointer" onclick="setSOCTab('ip')">
+              <rect x="-38" y="-26" width="76" height="52" rx="10" fill="#2a121b" stroke="#ef4444" stroke-width="2"/>
+              <path d="M0 -14 L12 -9 L12 2 C12 9, 6 14, 0 17 C-6 14, -12 9, -12 2 L-12 -9 Z" fill="#ef4444" fill-opacity="0.3" stroke="#fca5a5" stroke-width="1.8"/>
+              <text x="0" y="4" text-anchor="middle" fill="#fff" font-size="7" font-weight="800">IP</text>
+              <text x="0" y="40" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="700">SERVER PHISH</text>
+              <text x="0" y="52" text-anchor="middle" fill="#94a3b8" font-size="7.5" font-family="JetBrains Mono, monospace">185.220.101.45</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Isi Konsol SOC: Tombol Aksi & Log Terminal -->
+      <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Daftar Tugas / Alert SOC -->
+        <div class="lg:col-span-7 space-y-2.5" id="soc-alert-list">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+
+        <!-- Terminal Log Aktivitas Analis SOC -->
+        <div class="lg:col-span-5 bg-navy-950 border border-slate-800 rounded-xl p-3.5 flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
+            <span class="text-[11px] font-mono font-bold text-sky-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              SOC-CONSOLE // LOG RESPONS
+            </span>
+            <button onclick="clearSOCLog()" class="text-[10px] font-mono text-slate-500 hover:text-slate-300">Bersihkan</button>
+          </div>
+          <div id="soc-terminal" class="font-mono text-[11px] space-y-1.5 overflow-y-auto max-h-64 pr-1 text-slate-300">
+            <div class="text-slate-500">[SISTEM] Memuat feed alert dari SIEM, EDR &amp; Email Security...</div>
+            <div class="text-amber-300">[ALERT] Terdeteksi 5 Indicators of Compromise (IoC) terkait kasus Phishing.</div>
+            <div class="text-sky-300">[TIP] Klik tombol <strong>Blokir</strong> atau <strong>Threat Hunt</strong> pada setiap alert di samping.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DUA KOLOM UTAMA: CONTOH JENIS IoC & CONTOH IoC PADA KASUS PHISHING -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Kiri: Contoh Jenis IoC -->
+      <section class="lg:col-span-5 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30 flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          </span>
+          <h2 class="text-base font-extrabold text-white">Contoh Jenis IoC</h2>
+        </div>
+
+        <div class="p-4 space-y-3 flex-1">
+          <!-- Jenis 1: IP -->
+          <div onclick="highlightIoC('ip')" class="cursor-pointer flex items-start gap-3.5 p-3 rounded-xl bg-navy-950/70 hover:bg-sky-950/40 border border-slate-800 hover:border-sky-500/40 transition-all">
+            <div class="w-10 h-10 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Alamat IP Mencurigakan</h3>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">IP yang digunakan untuk mengakses atau mengendalikan sistem secara tidak sah.</p>
+            </div>
+          </div>
+
+          <!-- Jenis 2: Domain / URL -->
+          <div onclick="highlightIoC('domain')" class="cursor-pointer flex items-start gap-3.5 p-3 rounded-xl bg-navy-950/70 hover:bg-sky-950/40 border border-slate-800 hover:border-sky-500/40 transition-all">
+            <div class="w-10 h-10 rounded-lg bg-blue-500/15 border border-blue-400/30 text-blue-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Domain / URL Berbahaya</h3>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">Domain atau tautan yang digunakan dalam kampanye serangan (misalnya situs login palsu).</p>
+            </div>
+          </div>
+
+          <!-- Jenis 3: File / Hash -->
+          <div onclick="highlightIoC('hash')" class="cursor-pointer flex items-start gap-3.5 p-3 rounded-xl bg-navy-950/70 hover:bg-sky-950/40 border border-slate-800 hover:border-sky-500/40 transition-all">
+            <div class="w-10 h-10 rounded-lg bg-red-500/15 border border-red-400/30 text-red-400 flex items-center justify-center shrink-0 font-mono text-[10px] font-extrabold">
+              .EXE
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">File / Hash Berbahaya</h3>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">File berbahaya (malware) beserta nilai hash-nya (misalnya SHA-256) untuk identifikasi.</p>
+            </div>
+          </div>
+
+          <!-- Jenis 4: Email Mencurigakan -->
+          <div onclick="highlightIoC('email')" class="cursor-pointer flex items-start gap-3.5 p-3 rounded-xl bg-navy-950/70 hover:bg-sky-950/40 border border-slate-800 hover:border-sky-500/40 transition-all">
+            <div class="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Email Mencurigakan</h3>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">Email dengan ciri-ciri phishing, spoofing, atau pengirim tidak dikenal.</p>
+            </div>
+          </div>
+
+          <!-- Jenis 5: Aktivitas Akun Tidak Wajar -->
+          <div class="flex items-start gap-3.5 p-3 rounded-xl bg-navy-950/70 border border-slate-800">
+            <div class="w-10 h-10 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Aktivitas Akun Tidak Wajar</h3>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">Contoh: login dari lokasi tidak biasa, waktu tidak wajar, atau percobaan login berulang (<em>brute force</em>).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kanan: Tabel Contoh IoC pada Kasus Phishing -->
+      <section class="lg:col-span-7 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </span>
+            <h2 class="text-base font-extrabold text-white">Contoh IoC pada Kasus <em>Phishing</em></h2>
+          </div>
+          <span class="text-[11px] text-sky-300 font-mono hidden sm:inline">Format aman (defanged)</span>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-navy-950/90 border-b border-slate-700 text-sky-300 text-xs uppercase tracking-wider font-mono">
+                <th class="py-3 px-4 w-36">Jenis IoC</th>
+                <th class="py-3 px-4">Contoh</th>
+                <th class="py-3 px-4">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+              <!-- Row 1: Alamat IP -->
+              <tr id="ioc-row-ip" class="hover:bg-navy-800/60 transition-colors">
+                <td class="py-4 px-4 font-bold text-white whitespace-nowrap">Alamat IP</td>
+                <td class="py-4 px-4">
+                  <div class="flex items-center gap-2">
+                    <code class="px-2.5 py-1 rounded-lg bg-sky-950 border border-sky-500/30 text-sky-300 font-mono text-xs">185.220.101.45</code>
+                    <button onclick="copyText('185.220.101.45')" title="Salin" class="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-white">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-4 px-4 text-slate-300">IP yang digunakan untuk menghosting situs phishing.</td>
+              </tr>
+
+              <!-- Row 2: Domain -->
+              <tr id="ioc-row-domain" class="hover:bg-navy-800/60 transition-colors">
+                <td class="py-4 px-4 font-bold text-white whitespace-nowrap">Domain</td>
+                <td class="py-4 px-4">
+                  <div class="flex items-center gap-2">
+                    <code class="px-2.5 py-1 rounded-lg bg-blue-950 border border-blue-500/30 text-blue-300 font-mono text-xs">login-it-perusahaan[.]com</code>
+                    <button onclick="copyText('login-it-perusahaan[.]com')" title="Salin" class="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-white">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-4 px-4 text-slate-300">Domain palsu yang menyerupai domain resmi perusahaan.</td>
+              </tr>
+
+              <!-- Row 3: URL -->
+              <tr id="ioc-row-url" class="hover:bg-navy-800/60 transition-colors">
+                <td class="py-4 px-4 font-bold text-white whitespace-nowrap">URL</td>
+                <td class="py-4 px-4">
+                  <div class="flex items-center gap-2">
+                    <code class="px-2.5 py-1 rounded-lg bg-sky-950 border border-sky-500/30 text-sky-300 font-mono text-[11px] break-all">https://login-it-perusahaan[.]com/secure/login</code>
+                    <button onclick="copyText('https://login-it-perusahaan[.]com/secure/login')" title="Salin" class="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-white shrink-0">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-4 px-4 text-slate-300">Tautan pada email <em>phishing</em>.</td>
+              </tr>
+
+              <!-- Row 4: File Hash (SHA-256) -->
+              <tr id="ioc-row-hash" class="hover:bg-navy-800/60 transition-colors">
+                <td class="py-4 px-4 font-bold text-white whitespace-nowrap">File Hash<br><span class="text-[11px] font-mono text-slate-400">(SHA-256)</span></td>
+                <td class="py-4 px-4">
+                  <div class="flex items-center gap-2">
+                    <code class="px-2.5 py-1 rounded-lg bg-red-950/60 border border-red-500/30 text-red-300 font-mono text-[10px] break-all">3f786850e387550fdab836ed7e6c...1f3a9e9b8c9f7e6a4d2c1a5b0e9d</code>
+                    <button onclick="copyText('3f786850e387550fdab836ed7e6c1f3a9e9b8c9f7e6a4d2c1a5b0e9d')" title="Salin" class="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-white shrink-0">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-4 px-4 text-slate-300">Nilai hash file berbahaya (jika terdapat lampiran).</td>
+              </tr>
+
+              <!-- Row 5: Email -->
+              <tr id="ioc-row-email" class="hover:bg-navy-800/60 transition-colors">
+                <td class="py-4 px-4 font-bold text-white whitespace-nowrap">Email</td>
+                <td class="py-4 px-4">
+                  <div class="flex items-center gap-2">
+                    <code class="px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-500/30 text-amber-300 font-mono text-xs break-all">it-support@login-it-perusahaan[.]com</code>
+                    <button onclick="copyText('it-support@login-it-perusahaan[.]com')" title="Salin" class="p-1 rounded hover:bg-slate-700 text-slate-400 hover:text-white shrink-0">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                </td>
+                <td class="py-4 px-4 text-slate-300">Alamat pengirim palsu yang digunakan dalam email phishing.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- BARIS BAWAH: SUMBER PEROLEHAN IoC & PEMANFAATAN IoC -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Sumber Perolehan IoC -->
+      <section class="lg:col-span-7 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Sumber Perolehan IoC</h2>
+        </div>
+        <div class="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div class="bg-navy-950/80 border border-slate-800 hover:border-amber-400/50 rounded-xl p-3 text-center transition-all">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <h3 class="text-xs font-bold text-white">Email Security</h3>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 hover:border-sky-400/50 rounded-xl p-3 text-center transition-all">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <h3 class="text-xs font-bold text-white">EDR</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">Endpoint Detection &amp; Response</p>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 hover:border-blue-400/50 rounded-xl p-3 text-center transition-all">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            </div>
+            <h3 class="text-xs font-bold text-white">SIEM</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">Security Information &amp; Event Mgmt</p>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 hover:border-indigo-400/50 rounded-xl p-3 text-center transition-all">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9"/></svg>
+            </div>
+            <h3 class="text-xs font-bold text-white">Threat Intel Feed</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">misal: MISP, OTX, dsb.</p>
+          </div>
+          <div class="bg-navy-950/80 border border-slate-800 hover:border-emerald-400/50 rounded-xl p-3 text-center transition-all col-span-2 sm:col-span-1">
+            <div class="w-10 h-10 mx-auto rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            </div>
+            <h3 class="text-xs font-bold text-white">Log Sistem</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">Server, Firewall, Proxy, dsb.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pemanfaatan IoC -->
+      <section class="lg:col-span-5 bg-navy-900/95 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-5 py-3.5 bg-blue-950/70 border-b border-blue-500/30">
+          <h2 class="text-base font-extrabold text-white">Pemanfaatan IoC</h2>
+        </div>
+        <ul class="p-5 space-y-3 text-xs sm:text-sm text-slate-200">
+          <li class="flex items-start gap-3">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Mendeteksi dan memverifikasi adanya aktivitas serangan.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Memblokir akses (misalnya IP, domain, atau URL berbahaya) pada firewall, proxy, atau email gateway.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Mencari jejak serangan (<em>threat hunting</em>) di log/SIEM.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</span>
+            <span>Melakukan investigasi dan respons insiden secara lebih cepat dan tepat.</span>
+          </li>
+        </ul>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Toast Notifikasi Salin -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-sky-600 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold opacity-0 translate-y-3 pointer-events-none z-50">
+    ✓ Indikator berhasil disalin!
+  </div>
+
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-4">
+    Media Pembelajaran Interaktif Keamanan Siber — Indicators of Compromise (IoC)
+  </footer>
+
+  <script>
+    // Data interaktif untuk Simulasi Tim SOC
+    const socAlerts = [
+      { id: 'ip', tabLabel: 'Alamat IP', type: 'Alamat IP', value: '185.220.101.45', source: 'Firewall / Proxy', artifact: 'Outbound TCP/443 • Host: PC-STAFF-07 (10.10.2.15) → 185.220.101.45', tip: 'Periksa koneksi keluar (outbound) ke IP ini pada log firewall dan proxy.', actionLabel: 'Blokir IP di Firewall', status: 'open', hunted: false },
+      { id: 'domain', tabLabel: 'Domain', type: 'Domain', value: 'login-it-perusahaan[.]com', source: 'DNS / Proxy', artifact: 'DNS Query A-Record • Host: PC-STAFF-07 → login-it-perusahaan[.]com', tip: 'Domain mirip (typosquatting) situs resmi. Cari semua query DNS yang mengarah ke sini.', actionLabel: 'Sinkhole Domain', status: 'open', hunted: false },
+      { id: 'url', tabLabel: 'URL Phishing', type: 'URL Phishing', value: 'https://login-it-perusahaan[.]com/secure/login', source: 'Web Gateway', artifact: 'HTTP GET 200 OK • Browser: Chrome • Referer: Webmail Client', tip: 'Tautan jebakan di dalam email. Blokir URL spesifik ini pada web proxy perusahaan.', actionLabel: 'Blokir URL', status: 'open', hunted: false },
+      { id: 'hash', tabLabel: 'File Hash', type: 'File Hash (SHA-256)', value: '3f786850e387...5b0e9d', source: 'EDR Endpoint', artifact: 'Host: PC-STAFF-07 • User: budi.santoso • Path: C:\\Users\\budi\\Downloads\\invoice.exe', tip: 'Hash unik file lampiran berbahaya. Gunakan untuk pemindaian & karantina di semua endpoint.', actionLabel: 'Karantina & Blokir Hash', status: 'open', hunted: false },
+      { id: 'email', tabLabel: 'Email', type: 'Email Pengirim', value: 'it-support@login-it-perusahaan[.]com', source: 'Email Security', artifact: 'Subject: [PENTING] Reset Kata Sandi • SPF: FAIL • Lampiran: invoice.exe', tip: 'Pengirim palsu (spoofing). Blokir alamat dan bersihkan email serupa dari kotak masuk staf.', actionLabel: 'Blokir di Gateway', status: 'open', hunted: false }
+    ];
+
+    let activeSOCTab = 'all';
+
+    function updateForensicMap() {
+      const label = document.getElementById('soc-map-label');
+      const nodeIds = ['fnode-attacker', 'fnode-email', 'fnode-host', 'fnode-hash', 'fnode-domain', 'fnode-ip'];
+      const linkIds = ['link-email', 'link-host', 'link-domain', 'link-ip'];
+
+      if (activeSOCTab === 'all') {
+        nodeIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '1'; });
+        linkIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '0.6'; });
+        if (label) label.textContent = 'MENAMPILKAN SEMUA ARTEFAK';
+        return;
+      }
+
+      nodeIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '0.28'; });
+      linkIds.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '0.15'; });
+
+      const mapFocus = {
+        email: { nodes: ['fnode-attacker', 'fnode-email', 'fnode-host'], links: ['link-email'], text: 'FOKUS: EMAIL GATEWAY → HOST' },
+        hash: { nodes: ['fnode-host', 'fnode-hash'], links: ['link-host'], text: 'FOKUS: HOST PC-07 & FILE (.EXE)' },
+        domain: { nodes: ['fnode-host', 'fnode-domain'], links: ['link-domain'], text: 'FOKUS: DNS / WEB PROXY' },
+        url: { nodes: ['fnode-host', 'fnode-domain'], links: ['link-domain'], text: 'FOKUS: TAUTAN URL PHISHING' },
+        ip: { nodes: ['fnode-domain', 'fnode-ip', 'fnode-attacker'], links: ['link-ip'], text: 'FOKUS: KONEKSI KE IP EKSTERNAL' }
+      };
+
+      const focus = mapFocus[activeSOCTab];
+      if (focus) {
+        focus.nodes.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '1'; });
+        focus.links.forEach(id => { const el = document.getElementById(id); if (el) el.style.opacity = '1'; });
+        if (label) label.textContent = focus.text;
+      }
+    }
+
+    function setSOCTab(tabId) {
+      activeSOCTab = tabId;
+      if (tabId !== 'all') {
+        highlightIoC(tabId === 'url' ? 'domain' : tabId);
+      } else {
+        document.querySelectorAll('tbody tr').forEach(row => row.classList.remove('row-highlight'));
+      }
+      updateForensicMap();
+      renderSOCAlerts();
+    }
+
+    function renderSOCTabs() {
+      const tabsEl = document.getElementById('soc-tabs');
+      if (!tabsEl) return;
+      const doneAll = socAlerts.filter(a => a.status === 'blocked').length;
+      const isAllActive = activeSOCTab === 'all';
+      let html = `
+        <button onclick="setSOCTab('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${
+          isAllActive
+            ? 'bg-sky-500 text-white border-sky-400 shadow'
+            : 'bg-navy-900 text-slate-300 border-slate-700 hover:border-sky-500/50 hover:text-white'
+        }">
+          <span>Semua</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${isAllActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'}">${doneAll}/${socAlerts.length}</span>
+        </button>
+      `;
+
+      html += socAlerts.map(a => {
+        const isActive = activeSOCTab === a.id;
+        const isResolved = a.status === 'blocked';
+        return `
+          <button onclick="setSOCTab('${a.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${
+            isActive
+              ? 'bg-sky-500 text-white border-sky-400 shadow'
+              : isResolved
+                ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40 hover:border-emerald-400'
+                : 'bg-navy-900 text-slate-300 border-slate-700 hover:border-sky-500/50 hover:text-white'
+          }">
+            <span class="w-1.5 h-1.5 rounded-full ${isResolved ? 'bg-emerald-400' : 'bg-red-400'}"></span>
+            <span>${a.tabLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      tabsEl.innerHTML = html;
+    }
+
+    function getTimeStamp() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 8);
+    }
+
+    function addSOCLog(tag, message, colorClass = 'text-slate-300') {
+      const term = document.getElementById('soc-terminal');
+      if (!term) return;
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.innerHTML = `<span class="text-slate-500">[${getTimeStamp()}]</span> <strong>[${tag}]</strong> ${message}`;
+      term.appendChild(line);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function clearSOCLog() {
+      const term = document.getElementById('soc-terminal');
+      if (term) term.innerHTML = '<div class="text-slate-500">[SISTEM] Log tampilan dibersihkan.</div>';
+    }
+
+    function renderSOCAlerts() {
+      renderSOCTabs();
+      const container = document.getElementById('soc-alert-list');
+      if (!container) return;
+      const filteredAlerts = activeSOCTab === 'all' ? socAlerts : socAlerts.filter(a => a.id === activeSOCTab);
+
+      container.innerHTML = filteredAlerts.map(a => {
+        const isResolved = a.status === 'blocked';
+        const isFocus = activeSOCTab !== 'all';
+        return `
+          <div class="flex flex-col gap-3 p-3.5 rounded-xl border transition-all ${
+            isResolved ? 'bg-emerald-950/20 border-emerald-500/40' : 'bg-navy-950/80 border-slate-800 hover:border-sky-500/40'
+          }">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0 cursor-pointer" onclick="highlightIoC('${a.id === 'url' ? 'domain' : a.id}')">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                    isResolved ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                  }">${isResolved ? 'TERBLOKIR' : 'AKTIF'}</span>
+                  <span class="text-xs font-bold text-white">${a.type}</span>
+                  <span class="text-[10px] text-slate-400 font-mono">• ${a.source}</span>
+                </div>
+                <div class="font-mono text-[11px] ${isResolved ? 'text-emerald-200/80 line-through' : 'text-sky-300'} ${isFocus ? 'break-all' : 'truncate'} mt-1">
+                  ${a.value}
+                </div>
+                <div class="mt-1.5 text-[10px] font-mono text-amber-200/80 bg-navy-900/90 border border-slate-800 rounded-md px-2 py-1 inline-block break-all">
+                  ${a.artifact}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="huntIoC('${a.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+                  a.hunted
+                    ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                    : 'bg-slate-800 hover:bg-sky-900/50 border-slate-700 text-slate-200'
+                }">
+                  ${a.hunted ? '✓ Dihunt' : 'Threat Hunt'}
+                </button>
+                <button onclick="blockIoC('${a.id}')" ${isResolved ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                  isResolved
+                    ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 cursor-default'
+                    : 'bg-red-600 hover:bg-red-500 text-white shadow'
+                }">
+                  ${isResolved ? '✓ Selesai' : a.actionLabel}
+                </button>
+              </div>
+            </div>
+            ${isFocus ? `
+              <div class="pt-2.5 border-t border-slate-800/80 text-xs text-slate-300 flex items-start gap-2">
+                <span class="text-sky-400 font-bold shrink-0">Panduan SOC:</span>
+                <span>${a.tip}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      updateSOCProgress();
+    }
+
+    function huntIoC(id) {
+      const alert = socAlerts.find(a => a.id === id);
+      if (!alert) return;
+      alert.hunted = true;
+      highlightIoC(id === 'url' ? 'domain' : id);
+      addSOCLog('HUNT', `Mencari jejak <code>${alert.value}</code> di log SIEM/EDR... ditemukan kecocokan pada 3 endpoint.`, 'text-sky-300');
+      renderSOCAlerts();
+    }
+
+    function blockIoC(id) {
+      const alert = socAlerts.find(a => a.id === id);
+      if (!alert || alert.status === 'blocked') return;
+      alert.status = 'blocked';
+      highlightIoC(id === 'url' ? 'domain' : id);
+      addSOCLog('AKSI', `${alert.actionLabel}: <code>${alert.value}</code> berhasil diblokir!`, 'text-emerald-300');
+      renderSOCAlerts();
+    }
+
+    function updateSOCProgress() {
+      const done = socAlerts.filter(a => a.status === 'blocked').length;
+      const total = socAlerts.length;
+      const pct = Math.round((done / total) * 100);
+      const bar = document.getElementById('soc-progress-bar');
+      const txt = document.getElementById('soc-progress-text');
+      const badge = document.getElementById('soc-incident-badge');
+      if (bar) bar.style.width = `${pct}%`;
+      if (txt) txt.textContent = `${done} / ${total} IoC Ditangani`;
+      if (badge) {
+        if (done === total) {
+          badge.textContent = 'INSIDEN TERKENDALI';
+          badge.className = 'px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] font-bold';
+          addSOCLog('SELESAI', 'Seluruh IoC berhasil dimitigasi. Insiden phishing terkendali!', 'text-emerald-400 font-bold');
+        } else {
+          badge.textContent = 'INSIDEN AKTIF';
+          badge.className = 'px-2 py-0.5 rounded bg-red-500/20 border border-red-400/40 text-red-300 font-mono text-[10px] font-bold animate-pulse';
+        }
+      }
+    }
+
+    function resetSOC() {
+      socAlerts.forEach(a => { a.status = 'open'; a.hunted = false; });
+      activeSOCTab = 'all';
+      clearSOCLog();
+      addSOCLog('SISTEM', 'Simulasi direset. 5 alert IoC kembali aktif.', 'text-amber-300');
+      updateForensicMap();
+      renderSOCAlerts();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateForensicMap();
+      renderSOCAlerts();
+    });
+
+    function highlightIoC(type) {
+      document.querySelectorAll('tbody tr').forEach(row => row.classList.remove('row-highlight'));
+      const target = document.getElementById(`ioc-row-${type}`);
+      if (target) {
+        target.classList.add('row-highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (type === 'domain') {
+        const urlRow = document.getElementById('ioc-row-url');
+        if (urlRow) urlRow.classList.add('row-highlight');
+      }
+    }
+
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const toast = document.getElementById('toast');
+        toast.classList.remove('opacity-0', 'translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-3');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 1800);
+      } catch (err) {
+        // Abaikan jika browser memblokir
+      }
+      document.body.removeChild(textarea);
+    }
+  </script>
+</body>
+</html>

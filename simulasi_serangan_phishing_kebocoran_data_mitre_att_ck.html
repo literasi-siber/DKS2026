@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulasi Interaktif Serangan Siber — MITRE ATT&CK</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#040a18',
+              900: '#0a1428',
+              800: '#10203d',
+              700: '#1a3158',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Kustomisasi animasi gerak SVG & efek visual */
+    body {
+      background-color: #060d1f;
+      color: #f1f5f9;
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(14, 165, 233, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(239, 68, 68, 0.06) 0%, transparent 40%);
+    }
+
+    .grid-bg {
+      background-size: 28px 28px;
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    }
+
+    /* Animasi garis aliran data (dash flow) */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .animate-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    /* Animasi pulse node aktif */
+    @keyframes nodePulse {
+      0%, 100% { filter: drop-shadow(0 0 6px currentColor); opacity: 1; }
+      50% { filter: drop-shadow(0 0 18px currentColor); opacity: 0.85; }
+    }
+    .node-active-glow {
+      animation: nodePulse 1.8s ease-in-out infinite;
+    }
+
+    /* Animasi radar discovery (Tahap 4) */
+    @keyframes radarPing {
+      0% { transform: scale(0.4); opacity: 0.9; stroke-width: 3; }
+      100% { transform: scale(2.6); opacity: 0; stroke-width: 0.5; }
+    }
+    .radar-ring {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: radarPing 2s ease-out infinite;
+    }
+    .radar-ring-delay {
+      animation-delay: 1s;
+    }
+
+    /* Transisi halus untuk elemen bergerak di SVG */
+    .stage-packet {
+      display: none;
+    }
+    .stage-packet.active {
+      display: block;
+    }
+
+    /* Animasi Tahap 1: Amplop Phishing */
+    @keyframes moveStep1 {
+      0% { transform: translate(115px, 245px) scale(0.8); opacity: 0; }
+      15% { opacity: 1; transform: translate(150px, 225px) scale(1); }
+      50% { transform: translate(235px, 185px) scale(1.1); }
+      85% { opacity: 1; transform: translate(310px, 148px) scale(1); }
+      100% { transform: translate(330px, 140px) scale(0.8); opacity: 0; }
+    }
+    .anim-step1 {
+      animation: moveStep1 2.8s ease-in-out infinite;
+    }
+
+    /* Animasi Tahap 2: Klik & Kredensial Dicuri */
+    @keyframes moveStep2a {
+      0% { transform: translate(340px, 150px); opacity: 0; }
+      15% { opacity: 1; }
+      45% { transform: translate(240px, 345px); opacity: 1; }
+      55% { transform: translate(240px, 345px); opacity: 0; }
+      100% { transform: translate(240px, 345px); opacity: 0; }
+    }
+    @keyframes moveStep2b {
+      0%, 45% { transform: translate(230px, 345px); opacity: 0; }
+      55% { opacity: 1; }
+      90% { transform: translate(110px, 270px); opacity: 1; }
+      100% { transform: translate(110px, 270px); opacity: 0; }
+    }
+    .anim-step2-user-to-phish {
+      animation: moveStep2a 3.2s ease-in-out infinite;
+    }
+    .anim-step2-phish-to-attacker {
+      animation: moveStep2b 3.2s ease-in-out infinite;
+    }
+
+    /* Animasi Tahap 3: Kunci Kredensial Sah Melewati Firewall */
+    @keyframes moveStep3 {
+      0% { transform: translate(120px, 240px); opacity: 0; }
+      15% { opacity: 1; }
+      50% { transform: translate(495px, 240px); opacity: 1; }
+      85% { transform: translate(590px, 240px); opacity: 1; }
+      100% { transform: translate(620px, 240px); opacity: 0; }
+    }
+    .anim-step3 {
+      animation: moveStep3 3.2s ease-in-out infinite;
+    }
+
+    /* Animasi Tahap 4: Scanning ke Akun Admin */
+    @keyframes scanPulseMove {
+      0% { transform: translate(560px, 235px); opacity: 0; }
+      20% { opacity: 1; }
+      80% { transform: translate(680px, 125px); opacity: 1; }
+      100% { transform: translate(695px, 115px); opacity: 0; }
+    }
+    .anim-step4-beam {
+      animation: scanPulseMove 2.2s ease-in-out infinite;
+    }
+
+    /* Animasi Tahap 5: Dokumen Sensitif Dikumpulkan */
+    @keyframes moveStep5 {
+      0% { transform: translate(695px, 360px) scale(0.9); opacity: 0; }
+      15% { opacity: 1; transform: translate(695px, 360px) scale(1); }
+      55% { transform: translate(560px, 260px) scale(1.08); }
+      85% { opacity: 1; transform: translate(520px, 250px) scale(0.95); }
+      100% { transform: translate(510px, 250px) scale(0.8); opacity: 0; }
+    }
+    .anim-step5 {
+      animation: moveStep5 2.8s ease-in-out infinite;
+    }
+    .anim-step5-delay {
+      animation-delay: 1.4s;
+    }
+
+    /* Animasi Tahap 6: Exfiltration HTTPS Terenkripsi */
+    @keyframes moveStep6 {
+      0% { transform: translate(535px, 245px); opacity: 0; }
+      15% { opacity: 1; }
+      50% { transform: translate(735px, 245px); opacity: 1; }
+      85% { transform: translate(865px, 245px); opacity: 1; }
+      100% { transform: translate(885px, 245px); opacity: 0; }
+    }
+    .anim-step6 {
+      animation: moveStep6 3s ease-in-out infinite;
+    }
+
+    /* Progress bar otomatis */
+    @keyframes progressFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .auto-progress-active {
+      animation: progressFill 6s linear forwards;
+    }
+
+    /* Transisi panel detail */
+    .fade-in {
+      animation: fadeIn 0.35s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-navy-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 border border-sky-400/30 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+            Simulasi Serangan Phishing &amp; Kebocoran Data <span class="text-sky-400">(MITRE ATT&amp;CK)</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Visualisasi gerak 6 tahapan serangan siber untuk pembelajaran mahasiswa keamanan siber
+          </p>
+        </div>
+      </div>
+
+      <!-- Tab Switcher: Simulasi vs Tabel Ringkasan -->
+      <div class="flex items-center bg-navy-900 p-1 rounded-xl border border-slate-700/70 self-start md:self-auto">
+        <button id="tab-simulasi" onclick="switchView('simulasi')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-white shadow-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Simulasi Interaktif
+        </button>
+        <button id="tab-tabel" onclick="switchView('tabel')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Tabel Ringkasan MITRE ATT&amp;CK
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Kotak Studi Kasus (Skenario) Collapsible -->
+    <section class="bg-navy-900/90 border border-sky-500/30 rounded-2xl overflow-hidden shadow-xl">
+      <button onclick="toggleScenario()" class="w-full px-5 py-3.5 flex items-center justify-between gap-3 bg-sky-950/30 hover:bg-sky-950/50 transition-colors text-left">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </span>
+          <h2 class="text-sm sm:text-base font-bold text-white">
+            Studi Kasus: Serangan Phishing yang Menyebabkan Kebocoran Data
+          </h2>
+        </div>
+        <span id="scenario-toggle-label" class="text-xs font-semibold text-sky-300 flex items-center gap-1 shrink-0">
+          <span>Sembunyikan</span>
+          <svg id="scenario-chevron" class="w-4 h-4 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </span>
+      </button>
+      <div id="scenario-content" class="px-5 py-4 border-t border-slate-800/80 text-sm sm:text-base text-slate-200 leading-relaxed">
+        Sebuah organisasi menerima laporan dari pengguna bahwa mereka menerima email yang tampaknya berasal dari departemen IT perusahaan. Email tersebut menginstruksikan pengguna untuk memperbarui kata sandi mereka melalui tautan yang disediakan. Tautan tersebut mengarahkan pengguna ke situs palsu yang sangat mirip dengan halaman login resmi perusahaan. Setelah pengguna memasukkan kredensial mereka, penyerang mendapatkan akses ke akun perusahaan dan menggunakan kredensial tersebut untuk melakukan serangan lebih lanjut, termasuk eksfiltrasi data sensitif.
+      </div>
+    </section>
+
+    <!-- VIEW 1: SIMULASI ANIMASI -->
+    <div id="view-simulasi" class="space-y-6">
+
+      <!-- Stepper Bar 1 - 6 -->
+      <div class="bg-navy-900/90 border border-slate-700/70 rounded-2xl p-3 sm:p-4 shadow-xl">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="stepper-container">
+          <!-- Diisi oleh JavaScript -->
+        </div>
+      </div>
+
+      <!-- Panggung Animasi SVG Interaktif -->
+      <div class="bg-navy-900 border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl relative">
+        <!-- Status Bar Atas Panggung -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-navy-950/80 border-b border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <span id="stage-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+            <span class="text-xs sm:text-sm font-mono font-bold text-slate-200" id="stage-banner-title">
+              TAHAP 1/6 — INITIAL ACCESS: PHISHING (T1566)
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] sm:text-xs text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block"></span> Aktivitas Serangan</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span> Sistem Internal / Aman</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Lalu Lintas Data</span>
+          </div>
+        </div>
+
+        <!-- Area Kanvas SVG -->
+        <div class="grid-bg relative w-full overflow-x-auto">
+          <svg id="attack-svg" viewBox="0 0 1000 460" class="w-full h-auto min-w-[680px] block select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Gradien Latar Zona -->
+              <linearGradient id="corpZoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0f2942" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#091e34" stop-opacity="0.85"/>
+              </linearGradient>
+              <linearGradient id="extZoneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2a121b" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#170b12" stop-opacity="0.7"/>
+              </linearGradient>
+              <!-- Marker Panah -->
+              <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+              </marker>
+              <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+              <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+              <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+
+            <!-- Zona 1: Eksternal / Ancaman -->
+            <rect x="20" y="30" width="290" height="400" rx="18" fill="url(#extZoneGrad)" stroke="#ef4444" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="40" y="56" fill="#fca5a5" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" letter-spacing="1">ZONA EKSTERNAL / PENYERANG</text>
+
+            <!-- Zona 2: Jaringan Internal Perusahaan -->
+            <rect x="440" y="30" width="350" height="400" rx="18" fill="url(#corpZoneGrad)" stroke="#10b981" stroke-opacity="0.4" stroke-width="1.5"/>
+            <text x="460" y="56" fill="#6ee7b7" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" letter-spacing="1">JARINGAN INTERNAL PERUSAHAAN</text>
+
+            <!-- Zona 3: Cloud / Web Service Eksternal (Exfiltration) -->
+            <rect x="815" y="130" width="165" height="230" rx="18" fill="url(#extZoneGrad)" stroke="#f97316" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="897" y="156" text-anchor="middle" fill="#fdba74" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace">TUJUAN EKSTERNAL</text>
+
+            <!-- Garis Koneksi Statis Dasar (Background Pipes) -->
+            <g stroke="#334155" stroke-width="2" fill="none" stroke-dasharray="4 4">
+              <!-- Attacker -> User -->
+              <path d="M 135 220 L 325 130"/>
+              <!-- User -> Phishing Site -->
+              <path d="M 345 165 L 250 325"/>
+              <!-- Phishing Site -> Attacker -->
+              <path d="M 185 335 L 125 275"/>
+              <!-- Attacker -> Firewall/Login Gate -->
+              <path d="M 145 240 L 455 240"/>
+              <!-- Login Gate -> AD/Accounts -->
+              <path d="M 555 215 L 660 130"/>
+              <!-- Login Gate -> Data Repo -->
+              <path d="M 555 265 L 660 350"/>
+              <!-- Data Repo -> Exfiltration Cloud -->
+              <path d="M 735 245 L 860 245"/>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- JALUR ANIMASI KHUSUS PER TAHAP             -->
+            <!-- ========================================== -->
+
+            <!-- Garis Aktif Tahap 1 -->
+            <g id="path-stage-1" class="stage-packet active">
+              <path d="M 135 220 L 325 130" stroke="#f87171" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowRed)"/>
+              <text x="200" y="150" fill="#fca5a5" font-size="11" font-weight="700" font-family="Inter, sans-serif" transform="rotate(-24 200 150)">Email Phishing (Dept. IT)</text>
+            </g>
+
+            <!-- Garis Aktif Tahap 2 -->
+            <g id="path-stage-2" class="stage-packet">
+              <path d="M 345 165 L 250 325" stroke="#fbbf24" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowAmber)"/>
+              <path d="M 190 335 L 125 275" stroke="#f87171" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowRed)"/>
+              <text x="310" y="255" fill="#fde68a" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Klik &amp; Input Login</text>
+              <text x="108" y="330" fill="#fca5a5" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Curi Kredensial</text>
+            </g>
+
+            <!-- Garis Aktif Tahap 3 -->
+            <g id="path-stage-3" class="stage-packet">
+              <path d="M 145 240 L 455 240" stroke="#34d399" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowGreen)"/>
+              <path d="M 525 240 L 635 240" stroke="#34d399" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowGreen)"/>
+              <!-- Badge Status Tidak Terdeteksi -->
+              <rect x="422" y="175" width="150" height="24" rx="12" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
+              <text x="497" y="191" text-anchor="middle" fill="#ecfdf5" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">✓ DIIZINKAN / AMAN</text>
+            </g>
+
+            <!-- Garis Aktif Tahap 4 -->
+            <g id="path-stage-4" class="stage-packet">
+              <path d="M 555 215 L 660 130" stroke="#38bdf8" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowCyan)"/>
+              <!-- Efek Radar Scanning -->
+              <circle cx="535" cy="235" r="24" fill="none" stroke="#38bdf8" class="radar-ring"/>
+              <circle cx="535" cy="235" r="24" fill="none" stroke="#fbbf24" class="radar-ring radar-ring-delay"/>
+              <text x="580" y="160" fill="#7dd3fc" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Memindai Akun Admin</text>
+            </g>
+
+            <!-- Garis Aktif Tahap 5 -->
+            <g id="path-stage-5" class="stage-packet">
+              <path d="M 660 350 L 555 265" stroke="#fb923c" stroke-width="3.5" fill="none" class="animate-dash" marker-end="url(#arrowAmber)"/>
+              <text x="595" y="340" fill="#fdba74" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Mengunduh Dokumen</text>
+            </g>
+
+            <!-- Garis Aktif Tahap 6 -->
+            <g id="path-stage-6" class="stage-packet">
+              <path d="M 535 245 L 860 245" stroke="#c084fc" stroke-width="4" fill="none" class="animate-dash" marker-end="url(#arrowRed)"/>
+              <rect x="650" y="205" width="138" height="22" rx="11" fill="#4c1d95" stroke="#c084fc" stroke-width="1.2"/>
+              <text x="719" y="220" text-anchor="middle" fill="#f3e8ff" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">HTTPS TERENKRIPSI</text>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- NODE / AKTOR UTAMA                         -->
+            <!-- ========================================== -->
+
+            <!-- Node: Penyerang (Attacker) -->
+            <g id="node-attacker" transform="translate(105, 240)">
+              <circle cx="0" cy="0" r="36" fill="#1e1b2e" stroke="#ef4444" stroke-width="2.5"/>
+              <!-- Ikon Hoodie/Hacker sederhana -->
+              <path d="M-12 10 C-12 0, 12 0, 12 10 L14 16 L-14 16 Z" fill="#f87171"/>
+              <circle cx="0" cy="-6" r="8" fill="#fca5a5"/>
+              <path d="M-14 -2 C-14 -20, 14 -20, 14 -2" fill="none" stroke="#ef4444" stroke-width="3"/>
+              <rect x="-46" y="42" width="92" height="22" rx="6" fill="#0f172a" stroke="#ef4444" stroke-opacity="0.6"/>
+              <text x="0" y="57" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="700">PENYERANG</text>
+            </g>
+
+            <!-- Node: Situs Phishing -->
+            <g id="node-phishing" transform="translate(220, 355)">
+              <rect x="-34" y="-26" width="68" height="52" rx="10" fill="#1e1b2e" stroke="#f59e0b" stroke-width="2.2"/>
+              <rect x="-24" y="-14" width="48" height="28" rx="4" fill="#312e81"/>
+              <line x1="-24" y1="-6" x2="24" y2="-6" stroke="#f59e0b" stroke-width="1.5"/>
+              <circle cx="-18" cy="-10" r="1.8" fill="#ef4444"/>
+              <circle cx="-12" cy="-10" r="1.8" fill="#fbbf24"/>
+              <text x="0" y="8" text-anchor="middle" fill="#fde68a" font-size="8" font-weight="700" font-family="JetBrains Mono, monospace">LOGIN*</text>
+              <rect x="-54" y="34" width="108" height="22" rx="6" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.6"/>
+              <text x="0" y="49" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="700">SITUS PHISHING</text>
+            </g>
+
+            <!-- Node: Pengguna / Karyawan -->
+            <g id="node-user" transform="translate(365, 125)">
+              <circle cx="0" cy="0" r="34" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+              <circle cx="0" cy="-7" r="9" fill="#bae6fd"/>
+              <path d="M-15 15 C-15 3, 15 3, 15 15 Z" fill="#38bdf8"/>
+              <rect x="-54" y="40" width="108" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6"/>
+              <text x="0" y="55" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="700">PENGGUNA / STAF</text>
+            </g>
+
+            <!-- Node: Gerbang Login & Firewall Perusahaan -->
+            <g id="node-firewall" transform="translate(497, 240)">
+              <rect x="-32" y="-36" width="64" height="72" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="2.5"/>
+              <path d="M0 -18 L14 -12 L14 2 C14 12, 7 18, 0 22 C-7 18, -14 12, -14 2 L-14 -12 Z" fill="#10b981" opacity="0.25" stroke="#34d399" stroke-width="2"/>
+              <path d="M-6 2 L-1 7 L7 -3" fill="none" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="-56" y="44" width="112" height="22" rx="6" fill="#0f172a" stroke="#10b981" stroke-opacity="0.6"/>
+              <text x="0" y="59" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">GERBANG LOGIN</text>
+            </g>
+
+            <!-- Node: Daftar Akun / Active Directory -->
+            <g id="node-ad" transform="translate(695, 115)">
+              <rect x="-36" y="-28" width="72" height="56" rx="10" fill="#0f2942" stroke="#38bdf8" stroke-width="2.2"/>
+              <circle cx="-12" cy="-6" r="5" fill="#38bdf8"/>
+              <path d="M-20 8 C-20 2, -4 2, -4 8" fill="#38bdf8"/>
+              <circle cx="10" cy="-6" r="6" fill="#fbbf24"/>
+              <path d="M1 10 C1 2, 19 2, 19 10" fill="#fbbf24"/>
+              <text x="10" y="-15" text-anchor="middle" fill="#fde68a" font-size="7" font-weight="800">★</text>
+              <rect x="-54" y="34" width="108" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6"/>
+              <text x="0" y="49" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="700">DAFTAR AKUN (AD)</text>
+            </g>
+
+            <!-- Node: Repositori Data Internal -->
+            <g id="node-repo" transform="translate(695, 360)">
+              <rect x="-36" y="-28" width="72" height="56" rx="10" fill="#0f2942" stroke="#10b981" stroke-width="2.2"/>
+              <ellipse cx="0" cy="-12" rx="18" ry="6" fill="#34d399" opacity="0.35" stroke="#34d399" stroke-width="1.8"/>
+              <path d="M-18 -12 L-18 10 C-18 14, 18 14, 18 10 L18 -12" fill="#065f46" opacity="0.5" stroke="#34d399" stroke-width="1.8"/>
+              <path d="M-18 -1 C-18 3, 18 3, 18 -1" fill="none" stroke="#34d399" stroke-width="1.5"/>
+              <rect x="-58" y="34" width="116" height="22" rx="6" fill="#0f172a" stroke="#10b981" stroke-opacity="0.6"/>
+              <text x="0" y="49" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">REPOSITORI DATA</text>
+            </g>
+
+            <!-- Node: Web Service Eksternal (Cloud) -->
+            <g id="node-cloud" transform="translate(897, 245)">
+              <path d="M-28 12 C-38 12, -38 -6, -24 -8 C-22 -24, 4 -26, 10 -12 C22 -14, 34 -4, 30 12 Z" fill="#2e1065" stroke="#c084fc" stroke-width="2.5"/>
+              <text x="0" y="4" text-anchor="middle" fill="#e9d5ff" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">HTTPS</text>
+              <rect x="-66" y="28" width="132" height="22" rx="6" fill="#0f172a" stroke="#c084fc" stroke-opacity="0.6"/>
+              <text x="0" y="43" text-anchor="middle" fill="#e9d5ff" font-size="10" font-weight="700">WEB SERVICE LUAR</text>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- ELEMEN PAKET BERGERAK (ANIMATED SPRITES)   -->
+            <!-- ========================================== -->
+
+            <!-- Sprite Tahap 1: Amplop Phishing -->
+            <g id="sprite-stage-1" class="stage-packet active">
+              <g class="anim-step1">
+                <rect x="-22" y="-13" width="44" height="26" rx="4" fill="#ef4444" stroke="#fecaca" stroke-width="2"/>
+                <path d="M-22 -13 L0 3 L22 -13" fill="none" stroke="#fff" stroke-width="2"/>
+                <text x="0" y="11" text-anchor="middle" fill="#fff" font-size="6.5" font-weight="800" font-family="JetBrains Mono, monospace">DEPT. IT</text>
+                <circle cx="19" cy="-11" r="6" fill="#fbbf24"/>
+                <text x="19" y="-8" text-anchor="middle" fill="#000" font-size="8" font-weight="900">!</text>
+              </g>
+            </g>
+
+            <!-- Sprite Tahap 2: Klik & Kredensial -->
+            <g id="sprite-stage-2" class="stage-packet">
+              <!-- Paket User ke Phishing -->
+              <g class="anim-step2-user-to-phish">
+                <rect x="-26" y="-14" width="52" height="28" rx="6" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5"/>
+                <text x="0" y="4" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">USER:****</text>
+              </g>
+              <!-- Paket Phishing ke Attacker -->
+              <g class="anim-step2-phish-to-attacker">
+                <rect x="-26" y="-14" width="52" height="28" rx="6" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/>
+                <text x="0" y="4" text-anchor="middle" fill="#fff" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">DICURI!</text>
+              </g>
+            </g>
+
+            <!-- Sprite Tahap 3: Kunci Akses Sah -->
+            <g id="sprite-stage-3" class="stage-packet">
+              <g class="anim-step3">
+                <rect x="-20" y="-13" width="40" height="26" rx="13" fill="#10b981" stroke="#d1fae5" stroke-width="2"/>
+                <circle cx="-6" cy="0" r="5" fill="none" stroke="#fff" stroke-width="2"/>
+                <line x1="-1" y1="0" x2="11" y2="0" stroke="#fff" stroke-width="2"/>
+                <line x1="7" y1="0" x2="7" y2="4" stroke="#fff" stroke-width="2"/>
+              </g>
+            </g>
+
+            <!-- Sprite Tahap 4: Kaca Pembesar / Scan -->
+            <g id="sprite-stage-4" class="stage-packet">
+              <g class="anim-step4-beam">
+                <circle cx="0" cy="0" r="14" fill="#0ea5e9" fill-opacity="0.3" stroke="#38bdf8" stroke-width="2.5"/>
+                <line x1="10" y1="10" x2="19" y2="19" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <text x="0" y="3" text-anchor="middle" fill="#fff" font-size="8" font-weight="800">ADM?</text>
+              </g>
+            </g>
+
+            <!-- Sprite Tahap 5: Dokumen Sensitif -->
+            <g id="sprite-stage-5" class="stage-packet">
+              <g class="anim-step5">
+                <rect x="-12" y="-15" width="24" height="30" rx="3" fill="#f97316" stroke="#ffedd5" stroke-width="2"/>
+                <line x1="-7" y1="-6" x2="7" y2="-6" stroke="#fff" stroke-width="2"/>
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#fff" stroke-width="2"/>
+                <line x1="-7" y1="6" x2="3" y2="6" stroke="#fff" stroke-width="2"/>
+              </g>
+              <g class="anim-step5 anim-step5-delay">
+                <rect x="-12" y="-15" width="24" height="30" rx="3" fill="#ef4444" stroke="#fee2e2" stroke-width="2"/>
+                <line x1="-7" y1="-6" x2="7" y2="-6" stroke="#fff" stroke-width="2"/>
+                <line x1="-7" y1="0" x2="7" y2="0" stroke="#fff" stroke-width="2"/>
+              </g>
+            </g>
+
+            <!-- Sprite Tahap 6: Paket Terenkripsi HTTPS -->
+            <g id="sprite-stage-6" class="stage-packet">
+              <g class="anim-step6">
+                <rect x="-18" y="-14" width="36" height="28" rx="6" fill="#9333ea" stroke="#f3e8ff" stroke-width="2"/>
+                <path d="M-6 -2 L-6 -7 C-6 -10, 6 -10, 6 -7 L6 -2" fill="none" stroke="#fff" stroke-width="2"/>
+                <rect x="-9" y="-2" width="18" height="11" rx="2" fill="#f3e8ff"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bar Progress Auto-Play -->
+        <div class="w-full h-1 bg-slate-800">
+          <div id="auto-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 w-0"></div>
+        </div>
+
+        <!-- Panel Kontrol Pemutaran -->
+        <div class="px-4 sm:px-6 py-4 bg-navy-950/90 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="prevStage()" id="btn-prev" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              Sebelumnya
+            </button>
+            <button onclick="toggleAutoPlay()" id="btn-play" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/20 transition-all flex items-center gap-1.5">
+              <svg id="play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <span id="play-text">Putar Otomatis</span>
+            </button>
+            <button onclick="nextStage()" id="btn-next" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+              Selanjutnya
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <button onclick="resetSimulation()" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Ulangi
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Detail Materi -->
+      <div id="detail-panel" class="bg-navy-900 border border-slate-700/80 rounded-2xl p-5 sm:p-7 shadow-xl fade-in">
+        <div class="flex flex-col lg:flex-row gap-6">
+          <!-- Kolom Kiri: Identitas Tahap -->
+          <div class="lg:w-1/3 space-y-4">
+            <div class="flex items-center gap-3">
+              <div id="detail-number" class="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 font-extrabold text-xl flex items-center justify-center shrink-0">
+                1
+              </div>
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-bold">Taktik (Tactic)</span>
+                <h2 id="detail-tactic" class="text-xl sm:text-2xl font-extrabold text-white leading-tight">Initial Access</h2>
+              </div>
+            </div>
+
+            <div class="bg-navy-950/70 border border-slate-800 rounded-xl p-4 space-y-1">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Teknik (Technique)</span>
+              <div class="flex items-center justify-between gap-2">
+                <p id="detail-technique" class="text-base sm:text-lg font-bold text-amber-300">Phishing</p>
+                <span id="detail-code" class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">T1566</span>
+              </div>
+            </div>
+
+            <!-- Kotak Prosedur -->
+            <div class="bg-sky-950/40 border border-sky-500/30 rounded-xl p-4">
+              <div class="flex items-center gap-2 text-sky-300 font-bold text-xs uppercase tracking-wider mb-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                Prosedur (Procedure)
+              </div>
+              <p id="detail-procedure" class="text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Penjelasan Lengkap -->
+          <div class="lg:w-2/3 flex flex-col justify-between bg-navy-950/50 border border-slate-800 rounded-xl p-5 sm:p-6">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Penjelasan Lengkap Tahap Ini
+              </h3>
+              <p id="detail-explanation" class="text-base sm:text-lg text-slate-100 leading-relaxed font-normal"></p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>Kerangka Kerja: <strong class="text-slate-200">MITRE ATT&amp;CK Enterprise</strong></span>
+              <span id="detail-hint" class="text-sky-400 font-medium">Klik angka 1–6 di atas atau tombol Putar Otomatis untuk melihat alur serangan.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 2: TABEL RINGKASAN -->
+    <div id="view-tabel" class="hidden space-y-5 fade-in">
+      <div class="bg-navy-900 border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="px-6 py-5 bg-navy-950/80 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white">Tabel Ringkasan 6 Tahap Serangan Siber (MITRE ATT&amp;CK)</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Referensi cepat perbandingan Taktik, Teknik, dan Prosedur untuk catatan mahasiswa.</p>
+          </div>
+          <button onclick="switchView('simulasi')" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-semibold transition-all self-start">
+            ← Kembali ke Simulasi
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sky-900/40 border-b border-slate-700 text-sky-300 text-xs uppercase tracking-wider font-mono">
+                <th class="py-3.5 px-4 text-center w-14">No.</th>
+                <th class="py-3.5 px-4 w-44">Taktik (Tactic)</th>
+                <th class="py-3.5 px-4 w-64">Teknik (Technique)</th>
+                <th class="py-3.5 px-4">Prosedur (Procedure)</th>
+                <th class="py-3.5 px-4 text-center w-28">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body" class="divide-y divide-slate-800/80 text-sm text-slate-200">
+              <!-- Diisi oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-8">
+    Media Pembelajaran Interaktif Keamanan Siber — Berdasarkan Kerangka Kerja MITRE ATT&amp;CK
+  </footer>
+
+  <script>
+    // Data akurat 6 tahapan serangan siber berdasarkan instruksi
+    const stages = [
+      {
+        num: 1,
+        tactic: "Initial Access",
+        technique: "Phishing",
+        code: "T1566",
+        procedure: "Penyerang mengirimkan email phishing yang tampak sah kepada pengguna, meminta mereka memperbarui kata sandi.",
+        explanation: "Penyerang memulai dengan serangan phishing untuk mendapatkan Initial Access. Email phishing dikirimkan kepada pengguna perusahaan, yang berisi tautan ke situs phishing yang menyerupai halaman login resmi perusahaan.",
+        activeNodes: ["node-attacker", "node-user"],
+        accentColor: "#ef4444"
+      },
+      {
+        num: 2,
+        tactic: "Execution",
+        technique: "User Execution",
+        code: "T1204",
+        procedure: "Pengguna secara tidak sadar mengklik tautan berbahaya dalam email phishing dan memasukkan kredensial login di situs phishing.",
+        explanation: "Pengguna secara tidak sadar mengeksekusi serangan melalui User Execution, di mana mereka mengklik tautan berbahaya dalam email phishing dan memasukkan kredensial login mereka di situs phishing. Kredensial ini kemudian dicuri oleh penyerang.",
+        activeNodes: ["node-user", "node-phishing", "node-attacker"],
+        accentColor: "#f59e0b"
+      },
+      {
+        num: 3,
+        tactic: "Persistence",
+        technique: "Valid Accounts",
+        code: "T1078",
+        procedure: "Penyerang menggunakan kredensial sah yang dicuri untuk terus mengakses sistem perusahaan tanpa deteksi.",
+        explanation: "Setelah mendapatkan kredensial, penyerang menggunakan Valid Accounts untuk mempertahankan (persistence) akses ke sistem perusahaan. Kredensial sah ini memungkinkan penyerang untuk masuk kembali ke sistem tanpa terdeteksi dan beroperasi seolah-olah mereka adalah pengguna yang sah.",
+        activeNodes: ["node-attacker", "node-firewall"],
+        accentColor: "#10b981"
+      },
+      {
+        num: 4,
+        tactic: "Discovery",
+        technique: "Account Discovery",
+        code: "T1087",
+        procedure: "Penyerang menggunakan akun yang dicuri untuk mencari akun lain dengan hak akses lebih tinggi di dalam sistem.",
+        explanation: "Penyerang melanjutkan eksplorasi dengan Account Discovery, menggunakan kredensial yang dicuri untuk mencari akun lain dengan hak akses yang lebih tinggi atau akun dengan akses ke data sensitif.",
+        activeNodes: ["node-firewall", "node-ad"],
+        accentColor: "#38bdf8"
+      },
+      {
+        num: 5,
+        tactic: "Collection",
+        technique: "Data from Information Repositories",
+        code: "T1213",
+        procedure: "Penyerang mengakses dan mengumpulkan data sensitif dari repositori data internal perusahaan.",
+        explanation: "Setelah menemukan informasi sensitif, penyerang mulai mengumpulkannya melalui Data from Information Repositories, dengan mengakses repositori data internal perusahaan untuk mengunduh dokumen penting atau informasi yang berharga.",
+        activeNodes: ["node-repo", "node-firewall"],
+        accentColor: "#f97316"
+      },
+      {
+        num: 6,
+        tactic: "Exfiltration",
+        technique: "Exfiltration Over Web Service",
+        code: "T1567.002",
+        procedure: "Penyerang mengenkripsi dan mengekstrak data yang telah dikumpulkan melalui HTTPS untuk menghindari deteksi.",
+        explanation: "Penyerang akhirnya mengekstrak data tersebut dari jaringan perusahaan dengan menggunakan Exfiltration Over Web Service. Data yang telah dikumpulkan dienkripsi dan dikompresi, lalu dikirim keluar melalui HTTP atau HTTPS untuk menghindari deteksi oleh sistem keamanan jaringan perusahaan.",
+        activeNodes: ["node-firewall", "node-cloud"],
+        accentColor: "#c084fc"
+      }
+    ];
+
+    let currentStageIndex = 0;
+    let isAutoPlaying = false;
+    let autoPlayTimer = null;
+    const AUTO_PLAY_DURATION = 6000; // 6 detik per tahap
+
+    // Inisialisasi UI saat halaman dimuat
+    document.addEventListener("DOMContentLoaded", () => {
+      renderStepper();
+      renderSummaryTable();
+      updateUI();
+    });
+
+    // Membuat tombol stepper 1–6
+    function renderStepper() {
+      const container = document.getElementById("stepper-container");
+      container.innerHTML = stages.map((stage, idx) => `
+        <button 
+          onclick="goToStage(${idx})" 
+          id="step-btn-${idx}"
+          class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer"
+        >
+          <span class="step-badge w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0">
+            ${stage.num}
+          </span>
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold truncate leading-tight step-tactic">${stage.tactic}</div>
+            <div class="text-[10px] font-mono opacity-75 truncate">${stage.code}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    // Membuat tabel ringkasan lengkap
+    function renderSummaryTable() {
+      const tbody = document.getElementById("summary-table-body");
+      tbody.innerHTML = stages.map((stage, idx) => `
+        <tr class="hover:bg-navy-800/60 transition-colors">
+          <td class="py-4 px-4 text-center font-mono font-bold text-sky-400">${stage.num}.</td>
+          <td class="py-4 px-4 font-bold text-white">${stage.tactic}</td>
+          <td class="py-4 px-4">
+            <div class="font-semibold text-amber-300">${stage.technique}</div>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono text-[11px]">${stage.code}</span>
+          </td>
+          <td class="py-4 px-4 text-slate-300 leading-relaxed">${stage.procedure}</td>
+          <td class="py-4 px-4 text-center">
+            <button onclick="jumpFromTable(${idx})" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-semibold transition-all">
+              Lihat Animasi
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function jumpFromTable(index) {
+      switchView("simulasi");
+      goToStage(index);
+    }
+
+    // Ganti Tab: Simulasi / Tabel
+    function switchView(view) {
+      const viewSimulasi = document.getElementById("view-simulasi");
+      const viewTabel = document.getElementById("view-tabel");
+      const tabSimulasi = document.getElementById("tab-simulasi");
+      const tabTabel = document.getElementById("tab-tabel");
+
+      if (view === "simulasi") {
+        viewSimulasi.classList.remove("hidden");
+        viewTabel.classList.add("hidden");
+        tabSimulasi.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-white shadow-sm flex items-center gap-1.5";
+        tabTabel.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
+      } else {
+        stopAutoPlay();
+        viewSimulasi.classList.add("hidden");
+        viewTabel.classList.remove("hidden");
+        tabTabel.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-white shadow-sm flex items-center gap-1.5";
+        tabSimulasi.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5";
+      }
+    }
+
+    // Toggle Accordion Studi Kasus
+    let isScenarioOpen = true;
+    function toggleScenario() {
+      isScenarioOpen = !isScenarioOpen;
+      const content = document.getElementById("scenario-content");
+      const label = document.getElementById("scenario-toggle-label").querySelector("span");
+      const chevron = document.getElementById("scenario-chevron");
+      if (isScenarioOpen) {
+        content.classList.remove("hidden");
+        label.textContent = "Sembunyikan";
+        chevron.classList.add("rotate-180");
+      } else {
+        content.classList.add("hidden");
+        label.textContent = "Tampilkan";
+        chevron.classList.remove("rotate-180");
+      }
+    }
+
+    // Navigasi Tahap
+    function goToStage(index) {
+      if (index < 0 || index >= stages.length) return;
+      currentStageIndex = index;
+      updateUI();
+      if (isAutoPlaying) {
+        restartAutoPlayTimer();
+      }
+    }
+
+    function nextStage() {
+      if (currentStageIndex < stages.length - 1) {
+        goToStage(currentStageIndex + 1);
+      } else if (isAutoPlaying) {
+        goToStage(0); // loop kembali ke tahap 1 jika auto-play
+      }
+    }
+
+    function prevStage() {
+      if (currentStageIndex > 0) {
+        goToStage(currentStageIndex - 1);
+      }
+    }
+
+    function resetSimulation() {
+      stopAutoPlay();
+      goToStage(0);
+    }
+
+    // Kontrol Auto-Play
+    function toggleAutoPlay() {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+      } else {
+        startAutoPlay();
+      }
+    }
+
+    function startAutoPlay() {
+      isAutoPlaying = true;
+      document.getElementById("play-text").textContent = "Jeda";
+      document.getElementById("play-icon").innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+      document.getElementById("btn-play").classList.replace("bg-sky-500", "bg-amber-500");
+      document.getElementById("btn-play").classList.replace("hover:bg-sky-400", "hover:bg-amber-400");
+      restartAutoPlayTimer();
+    }
+
+    function stopAutoPlay() {
+      isAutoPlaying = false;
+      clearInterval(autoPlayTimer);
+      autoPlayTimer = null;
+      document.getElementById("play-text").textContent = "Putar Otomatis";
+      document.getElementById("play-icon").innerHTML = '<path d="M8 5v14l11-7z"/>';
+      document.getElementById("btn-play").classList.replace("bg-amber-500", "bg-sky-500");
+      document.getElementById("btn-play").classList.replace("hover:bg-amber-400", "hover:bg-sky-400");
+      const progressBar = document.getElementById("auto-progress-bar");
+      progressBar.classList.remove("auto-progress-active");
+      progressBar.style.width = "0%";
+    }
+
+    function restartAutoPlayTimer() {
+      clearInterval(autoPlayTimer);
+      const progressBar = document.getElementById("auto-progress-bar");
+      progressBar.classList.remove("auto-progress-active");
+      void progressBar.offsetWidth; // trigger reflow agar animasi CSS reset
+      progressBar.classList.add("auto-progress-active");
+
+      autoPlayTimer = setInterval(() => {
+        nextStage();
+      }, AUTO_PLAY_DURATION);
+    }
+
+    // Pembaruan tampilan animasi, stepper, dan panel detail
+    function updateUI() {
+      const stage = stages[currentStageIndex];
+
+      // 1. Update Stepper Bar
+      stages.forEach((s, idx) => {
+        const btn = document.getElementById(`step-btn-${idx}`);
+        const badge = btn.querySelector(".step-badge");
+        if (idx === currentStageIndex) {
+          btn.className = "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer bg-sky-500/20 border-sky-400 text-white shadow-md shadow-sky-500/10";
+          badge.className = "step-badge w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 bg-sky-500 text-white";
+        } else if (idx < currentStageIndex) {
+          btn.className = "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer bg-navy-800/70 border-emerald-500/40 text-emerald-200 hover:bg-navy-800";
+          badge.className = "step-badge w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 bg-emerald-500/20 text-emerald-300";
+        } else {
+          btn.className = "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer bg-navy-950/60 border-slate-700/70 text-slate-400 hover:text-slate-200 hover:border-slate-600";
+          badge.className = "step-badge w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 bg-slate-800 text-slate-300";
+        }
+      });
+
+      // 2. Update Banner Atas Panggung
+      document.getElementById("stage-banner-title").textContent =
+        `TAHAP ${stage.num}/6 — ${stage.tactic.toUpperCase()}: ${stage.technique.toUpperCase()} (${stage.code})`;
+      document.getElementById("stage-status-dot").style.backgroundColor = stage.accentColor;
+
+      // 3. Update Paket & Jalur Animasi SVG
+      for (let i = 1; i <= 6; i++) {
+        const pathEl = document.getElementById(`path-stage-${i}`);
+        const spriteEl = document.getElementById(`sprite-stage-${i}`);
+        if (i === stage.num) {
+          pathEl.classList.add("active");
+          spriteEl.classList.add("active");
+        } else {
+          pathEl.classList.remove("active");
+          spriteEl.classList.remove("active");
+        }
+      }
+
+      // 4. Sorot Node Aktif
+      const allNodes = ["node-attacker", "node-phishing", "node-user", "node-firewall", "node-ad", "node-repo", "node-cloud"];
+      allNodes.forEach(nodeId => {
+        const el = document.getElementById(nodeId);
+        if (stage.activeNodes.includes(nodeId)) {
+          el.classList.add("node-active-glow");
+          el.style.opacity = "1";
+        } else {
+          el.classList.remove("node-active-glow");
+          el.style.opacity = "0.65";
+        }
+      });
+
+      // 5. Update Panel Detail Materi
+      const detailPanel = document.getElementById("detail-panel");
+      detailPanel.classList.remove("fade-in");
+      void detailPanel.offsetWidth;
+      detailPanel.classList.add("fade-in");
+
+      const numBadge = document.getElementById("detail-number");
+      numBadge.textContent = stage.num;
+      numBadge.style.color = stage.accentColor;
+      numBadge.style.borderColor = stage.accentColor + "66";
+      numBadge.style.backgroundColor = stage.accentColor + "22";
+
+      document.getElementById("detail-tactic").textContent = stage.tactic;
+      document.getElementById("detail-technique").textContent = stage.technique;
+      document.getElementById("detail-code").textContent = stage.code;
+      document.getElementById("detail-procedure").textContent = stage.procedure;
+      document.getElementById("detail-explanation").textContent = stage.explanation;
+
+      // 6. Status Tombol Prev/Next
+      document.getElementById("btn-prev").disabled = currentStageIndex === 0;
+      document.getElementById("btn-next").disabled = currentStageIndex === stages.length - 1;
+    }
+  </script>
+</body>
+</html>
